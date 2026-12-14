@@ -156,6 +156,19 @@ Lokaler Test vor jedem Deploy: `lk agent dev dinko_kampagne_livekit.py` mit
 der Ausgabe (`deployment=dev-…`). Im Log müssen `GPT-Live-Modell: gpt-live-1.1` und
 `Hormone: an` stehen. Der Airtable-Token braucht `data.records:read` und `data.records:write`.
 
+Schlüssel für den lokalen Test liegen in `.env.local` (Kopie von `.env.example`, `chmod 600`,
+durch `.gitignore` ausgeschlossen). Der Code lädt keine `.env`-Datei selbst; vor dem Start:
+
+```zsh
+source .venv-test/bin/activate
+set -a; source .env.local; set +a
+export DINKO_TEST_RECORD_ID='rec…'
+lk agent dev dinko_kampagne_livekit.py
+```
+
+`DINKO_VOICE_MODEL`, `DINKO_VOICE_ID` und `DINKO_HORMONES` leer lassen: dann gelten
+`gpt-live-1.1`, die eigene Stimme und Hormone an. Schlüssel nie in `.env.example` eintragen.
+
 ## Deployment in LiveKit Cloud
 
 Dinko nutzt die Telefonleitung von Lina, läuft also als eigener Agent im Projekt
