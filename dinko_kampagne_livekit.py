@@ -151,6 +151,7 @@ def _responses_options(ctx_daten: dict, kit=None) -> dict:
 
 
 def _tekst_iz_historije(history) -> str:
+    govornik = ime_agenta() if persona() == "zena" else "Dinko"
     linije = []
     for item in getattr(history, "items", None) or []:
         role = getattr(item, "role", None)
@@ -158,7 +159,7 @@ def _tekst_iz_historije(history) -> str:
             continue
         tekst = (getattr(item, "text_content", None) or "").strip()
         if tekst:
-            linije.append(("Kandidat: " if role == "user" else "Dinko: ") + tekst)
+            linije.append(("Kandidat: " if role == "user" else f"{govornik}: ") + tekst)
     return "\n".join(linije)
 
 
@@ -208,6 +209,7 @@ async def entrypoint(ctx: JobContext) -> None:
             "langfuse.session.id": ctx.room.name,
             "dinko.record_id": record_id,
             "dinko.kampanja": CAMPAIGN_ID,
+            "dinko.persona": persona(),
         }
     )
     trace_provider, dialog_prozessor = langfuse if langfuse else (None, None)
@@ -307,7 +309,7 @@ async def entrypoint(ctx: JobContext) -> None:
             "ishod": stanje.ishod,
             "amd": stanje.amd,
             "razlog_kraja": str(getattr(ev, "reason", "") or ""),
-            "tags": kit.session_tags(),
+            "tags": [*kit.session_tags(), f"persona:{persona()}"],
         }
         if kit.enabled:
             logger.info("Hormone am Ende: %s", ", ".join(kit.session_tags()))

@@ -18,7 +18,7 @@ Für die Excel-Vorbereitung `python3 -m pip install -r requirements-excel.txt` i
 
 ## Kampagne Casting 18.11.2026
 
-Ausgehender Kurzanruf mit Ergebnis in Airtable, ohne Weiterleitung. Sprachmodell ist `gpt-live-1.1` (Rollback: `DINKO_VOICE_MODEL=gpt-live-1`), siehe [Sprachmodell](docs/kampagne.md#sprachmodell). Gesprächslage mit voice-hormones, standardmäßig an (`DINKO_HORMONES=false` schaltet aus), siehe [Gesprächslage](docs/kampagne.md#gesprächslage-hormone). Braucht Python 3.12 oder neuer. Der v2-Code bleibt bei `gpt-live-1`.
+Ausgehender Kurzanruf mit Ergebnis in Airtable, ohne Weiterleitung. Sprachmodell ist `gpt-live-1.1` (Rollback: `DINKO_VOICE_MODEL=gpt-live-1`), siehe [Sprachmodell](docs/kampagne.md#sprachmodell). Gesprächslage mit voice-hormones, standardmäßig an (`DINKO_HORMONES=false` schaltet aus), siehe [Gesprächslage](docs/kampagne.md#gesprächslage-hormone). Weibliche Fassung Lejla mit `DINKO_PERSONA=zena`, Stimme per `DINKO_VOICE_ID` (z. B. `gleam`), siehe [Persona und Stimme](docs/kampagne.md#persona-und-stimme). Braucht Python 3.12 oder neuer. Der v2-Code bleibt bei `gpt-live-1`.
 
 ```bash
 pip install -r requirements.txt

@@ -153,7 +153,9 @@ Ein Code für Dinko und eine weibliche Fassung; der Unterschied liegt nur in Umg
 
 `zena` ersetzt im Stimm-, Backend-, Begrüßungs- und Mailbox-Text nur Name und die Formen der
 Sprecherin (`ZENSKE_ZAMJENE` in `prompts.py`) und nimmt das Hormon-Profil `hormones_zena.toml`.
-Dinkos Texte bleiben byte-gleich (Tests `Persona`). Eingebaute GPT-Live-Stimmen mit API-Namen:
+Dinkos Texte bleiben byte-gleich (Tests `Persona`). Das Transkript nennt die Sprecherin
+(`Lejla:` statt `Dinko:`); Langfuse-Metadaten `dinko.persona` und der Abschluss-Tag `persona:…`
+zeigen, welche Fassung telefoniert hat. Log beim Start: `Persona: zena (Lejla)`. Eingebaute GPT-Live-Stimmen mit API-Namen:
 OpenAI „Managing GPT-Live sessions“, Abschnitt „Voice options“.
 
 ## Repository und Prüfungen

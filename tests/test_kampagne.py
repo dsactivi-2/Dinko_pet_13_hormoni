@@ -757,3 +757,14 @@ class Persona(unittest.TestCase):
         self.assertEqual(einstieg._stimme(), "gleam")
         os.environ["DINKO_VOICE_ID"] = "voice_abc"
         self.assertEqual(einstieg._stimme(), {"id": "voice_abc"})
+
+    def test_transkript_nennt_die_sprecherin(self):
+        import os
+        from types import SimpleNamespace
+
+        import dinko_kampagne_livekit as einstieg
+
+        h = SimpleNamespace(items=[SimpleNamespace(role="assistant", text_content="Zdravo")])
+        self.assertEqual(einstieg._tekst_iz_historije(h), "Dinko: Zdravo")
+        os.environ["DINKO_PERSONA"] = "zena"
+        self.assertEqual(einstieg._tekst_iz_historije(h), "Lejla: Zdravo")
