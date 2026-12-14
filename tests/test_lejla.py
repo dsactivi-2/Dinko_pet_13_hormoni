@@ -487,7 +487,7 @@ class LiveKit(unittest.TestCase):
         self.assertEqual(opts["tool_choice"], "auto")
         self.assertIs(opts["parallel_tool_calls"], False)
         self.assertEqual(opts["reasoning"], {"effort": "low"})
-        self.assertEqual(einstieg._stimme(), "gleam")
+        self.assertEqual(einstieg._stimme(), "nuri")
 
     def test_sprachmodell_standard_und_rollback(self):
         import os

@@ -62,7 +62,7 @@ from lejla_kampagne.tisina import Tisina
 
 logger = logging.getLogger("lejla.kampagne")
 
-STANDARD_STIMME = "gleam"  # eingebaute OpenAI-Stimme; tauschen per DINKO_VOICE_ID
+STANDARD_STIMME = "nuri"  # eingebaute OpenAI-Stimme (GPT-Live, weiblich); tauschen per DINKO_VOICE_ID
 # AMD-Gründe, bei denen kein Mensch in der Leitung ist (livekit-agents 1.8: AMD settelt
 # „uncertain“ mit diesen reasons, wenn der Anruf vor dem Audio endet oder der Angerufene
 # während der Erkennung auflegt).
@@ -237,6 +237,7 @@ async def entrypoint(ctx: JobContext) -> None:
     tisina_s = _sekunden("DINKO_SILENCE_S", 7.0)
     voice_model = _voice_model()
     logger.info("GPT-Live-Modell: %s", voice_model)
+    logger.info("Stimme: %s", _stimme())
     kit = _hormone_kit(voice_model)
     logger.info("Hormone: %s", "an" if kit.enabled else "aus")
     session = AgentSession(
