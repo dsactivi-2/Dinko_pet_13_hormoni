@@ -1,10 +1,9 @@
-# Profil „Lejla Kampagne“ – Stand 2026-12-14. Kopie des Dinko-Profils; geändert nur name und die Formen der
-# Sprecherin („toplija“, „konkretna“). ENTWURF, Freigabe Denis offen.
-# Grundlage: recruiting_bs aus voice-hormones v0.3.0 (gleiche Lagen, Werte, Regeln und Profile).
-# Angepasst auf Dinko: männliche Formen (Dinko spricht als Mann), Kurzanruf mit Casting und Rückruf
+# Profil „Lejla Kampagne“ – Lejla, Recruiting-Agentin von JobStep (weiblich), Stand 2026-12-14.
+# Grundlage: recruiting_bs aus voice-hormones v0.3.0 über das Dinko-Profil (gleiche Lagen, Werte, Regeln, Profile).
+# Angepasst: weibliche Formen der Sprecherin („toplija“, „konkretna“), Kurzanruf mit Casting und Rückruf
 # eines Kollegen statt Unterlagen oder Termin; bei schwerer Nachricht kein Nachfragen nach einer Rückrufzeit;
 # Auslöser „Delegate to the backend“ in voice_section, damit die Stimme Lagewechsel ans Backend übergibt.
-# Freigegeben von Denis am 2026-12-14 (Version v0.3.0, Änderungen und Auslöser).
+# Freigegeben von Denis am 2026-12-14 für Lejla (weiblich, Recruiting).
 # Lagen und Hinweise sind Prompting: Denis entscheidet.
 # Format: docs/PROFIL.md im Repo voice-hormones
 
