@@ -168,6 +168,8 @@ lk agent dev dinko_kampagne_livekit.py
 
 `DINKO_VOICE_MODEL`, `DINKO_VOICE_ID` und `DINKO_HORMONES` leer lassen: dann gelten
 `gpt-live-1.1`, die eigene Stimme und Hormone an. Schlüssel nie in `.env.example` eintragen.
+Leere Zeilen wie `LANGFUSE_PUBLIC_KEY=` überschreiben beim `source` bereits gesetzte Werte
+(Folge: „Langfuse nicht konfiguriert – Tracing aus“). Nicht genutzte Zeilen daher löschen oder ausfüllen.
 
 ## Deployment in LiveKit Cloud
 
