@@ -147,33 +147,6 @@ PROVJERA_TISINE = (
     "na primjer: „Halo, jesi li tu?“ Ne ponavljaj predstavljanje ni ponudu. Zatim slušaj."
 )
 
-# Zusatz zum Standard-Prompt der Anrufbeantworter-Erkennung von LiveKit (englisch, weil der
-# Standard-Prompt englisch ist). Anlass: Im Test vom 16.11. wurde „Halo“ als „Ona,“
-# transkribiert, die Erkennung hat abgewartet und Dinkos Begrüßung 6 Sekunden gesperrt.
-AMD_DODATAK = """Additional rules for this deployment:
-The calls go to mobile phones in Bosnia and Herzegovina. Transcripts are in Bosnian, Croatian or Serbian. Short answers are often transcribed incorrectly.
-
-A transcript that is only a short greeting or reply is a person who answered. This includes one or two words such as "Halo", "Molim", "Da", "Izvolite", "Ko je", a first name, or a single unclear word or fragment. Output human right away. Do not postpone for such transcripts.
-Postpone only when the transcript sounds like the beginning of a recorded announcement that is still running, for example "Korisnik kojeg ste", "Pretplatnik", "Birani broj", "Dobili ste govornu".
-
-Examples:
-Input: "Halo"
-Output: human
-
-Input: "Molim?"
-Output: human
-
-Input: "Ona,"
-Output: human
-
-Input: "Da, izvolite"
-Output: human
-
-Input: "Korisnik kojeg ste pozvali trenutno nije dostupan. Molimo pokušajte kasnije."
-Output: machine-unavailable
-
-Input: "Pretplatnik trenutno nije u mogućnosti da odgovori na vaš poziv. Ostavite poruku nakon zvučnog signala."
-Output: machine-vm"""
 GOVORNA_POSTA = (
     "Javila se govorna pošta. Reci kratko, na bosanskom, bez internih oznaka: da je zvao "
     "Dinko iz JobStepa zbog nove prilike za posao u Njemačkoj i da ćete se javiti ponovo. "

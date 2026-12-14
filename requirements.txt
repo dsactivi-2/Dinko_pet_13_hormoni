@@ -1,8 +1,8 @@
 # Abhängigkeiten der Dinko-Kampagne (dinko_kampagne_livekit.py).
 # Die LiveKit-CLI erkennt den Ordner an dieser Datei als Agent-Projekt.
-livekit-agents==1.8.13
-livekit-plugins-openai==1.8.13
-livekit-plugins-silero==1.8.13
+livekit-agents==1.9.2
+livekit-plugins-openai==1.9.2
+livekit-plugins-silero==1.9.2
 livekit-plugins-ai-coustics==0.3.5
 opentelemetry-exporter-otlp-proto-http==1.45.2
 # Gesprächslage (Hormone), privates Paket dsactivi-2/voice-hormones v0.3.0, als Wheel mitgeliefert.
