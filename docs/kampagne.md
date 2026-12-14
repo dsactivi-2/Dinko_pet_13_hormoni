@@ -106,7 +106,7 @@ neu starten; sonst Revert des PR.
 
 Abhängigkeiten: `livekit-agents` und Plugins `1.8.13`. Ab 1.9.0 ist die
 Anrufbeantworter-Erkennung umgebaut; das Upgrade darauf ist [Issue
-#16](https://github.com/d-selmanovic/Dinko_Petak_13th/issues/16).
+#4](https://github.com/dsactivi-2/Dinko_pet_13_hormoni/issues/4).
 
 Datenstandort (Entscheidung Denis, 14.12.2026): Dinko telefoniert außerhalb der EU und
 braucht keine EU-Verarbeitung. GPT-Live läuft direkt über den eigenen OpenAI-Schlüssel mit
@@ -139,6 +139,22 @@ Denis am 14.12.2026).
   wertet nur Gesagtes aus, nicht die Stimme („Ne zaključuj o osjećajima na osnovu glasa“).
 
 Vergleichsszenen mit und ohne Modul: [hormone-szenen.md](hormone-szenen.md).
+
+## Repository und Prüfungen
+
+Haupt-Repo ist seit 14.12.2026 das private `dsactivi-2/Dinko_pet_13_hormoni`. Das frühere
+öffentliche Repo `d-selmanovic/Dinko_Petak_13th` bleibt auf dem Stand `47db558` (GPT-Live 1.1,
+ohne Hormone) und wird nicht weiterentwickelt. Lokale Arbeitskopien müssen auf das private Repo
+zeigen (`git remote -v`), sonst fehlen Hormone und Security-Workflow.
+
+`main` ist per Ruleset „main schützen“ geschützt: Änderungen nur per Pull Request, kein
+Force-Push, kein Löschen; Pflicht-Prüfungen `Kampagne unit tests with LiveKit packages`,
+`V2 LiveKit configuration`, `Secret-Scan (gitleaks)` und `Abhängigkeiten (pip-audit)`.
+
+Lokaler Test vor jedem Deploy: `lk agent dev dinko_kampagne_livekit.py` mit
+`DINKO_TEST_RECORD_ID` (Testdatensatz in „Dinko – Kandidati“) und dem Link zur Agent Console aus
+der Ausgabe (`deployment=dev-…`). Im Log müssen `GPT-Live-Modell: gpt-live-1.1` und
+`Hormone: an` stehen. Der Airtable-Token braucht `data.records:read` und `data.records:write`.
 
 ## Deployment in LiveKit Cloud
 
