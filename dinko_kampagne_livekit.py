@@ -412,12 +412,10 @@ async def entrypoint(ctx: JobContext) -> None:
     # Abgenommen, aber still: nach DINKO_AMD_NO_SPEECH_S ohne ein Wort fragt Dinko kurz
     # „Halo?“ und wartet. Die Vorstellung folgt erst auf eine Antwort (Regeln in POČETAK);
     # bleibt es still, übernimmt die Stille-Behandlung (nachfragen, dann auflegen).
-    halo_gesendet = False
     if stanje.amd == "uncertain" and amd_grund == "idle_timeout":
         logger.info("Abgenommen, aber still – Dinko fragt „Halo?“")
         try:
             session.generate_reply(instructions=prompts.POZDRAV_TISINA)
-            halo_gesendet = True
         except Exception:
             logger.exception("„Halo?“ nach Stille fehlgeschlagen")
 
@@ -426,8 +424,9 @@ async def entrypoint(ctx: JobContext) -> None:
         warten = float(os.getenv("DINKO_GREETING_FALLBACK_S", "4"))
     except ValueError:
         warten = 4.0
-    # Nach „Halo?“ keine zweite Begrüßung: Die Vorstellung folgt erst auf eine Antwort.
-    if warten > 0 and not halo_gesendet:
+    # Nach „Halo?“ (oder jeder anderen Antwort) ist dinko_govorio schon True: generate_reply
+    # löst „speech_created“ sofort aus, die Ersatz-Begrüßung entfällt dann.
+    if warten > 0:
         await asyncio.sleep(warten)
         if not stanje.dinko_govorio:
             logger.info("Dinko war still – Begrüßung durch den Code")
