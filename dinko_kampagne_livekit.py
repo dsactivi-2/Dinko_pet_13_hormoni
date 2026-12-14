@@ -30,6 +30,7 @@ from livekit.agents import (
 from livekit.agents.beta import EndCallTool
 from livekit.plugins import silero
 from livekit.plugins.openai.realtime import GPTLiveModel
+from voice_hormones import install as hormone_install
 
 try:  # Standard-Prompt der Anrufbeantworter-Erkennung; ohne ihn bleibt der Standard aktiv.
     from livekit.agents.voice.amd.classifier import AMD_PROMPT
@@ -45,7 +46,15 @@ except ImportError:  # ohne das Paket läuft Dinko ohne Rauschunterdrückung
 from dinko_kampagne import prompts, r2, zeit
 from dinko_kampagne.agent import DinkoKampagne
 from dinko_kampagne.airtable import AirtableStore, gueltige_record_id
-from dinko_kampagne.config import AGENT_NAME, CAMPAIGN_ID, VERSION, VOICE_MODEL_STANDARD, F
+from dinko_kampagne.config import (
+    AGENT_NAME,
+    CAMPAIGN_ID,
+    HORMONE_PROFIL,
+    VERSION,
+    VOICE_MODEL_STANDARD,
+    F,
+    hormone_an,
+)
 from dinko_kampagne.dialog import DialogProtokoll
 from dinko_kampagne.ishod import Stanje, zavrsna_polja
 from dinko_kampagne.telemetrie import setup_langfuse, umgebung
@@ -103,16 +112,34 @@ def _voice_model() -> str:
     return os.getenv("DINKO_VOICE_MODEL", "").strip() or VOICE_MODEL_STANDARD
 
 
+def _hormone_kit(voice_model: str):
+    """Gesprächslage je Gespräch. Aus (DINKO_HORMONES=false): ändert weder Prompts noch Tools."""
+    return hormone_install(HORMONE_PROFIL, model=f"openai/{voice_model}", enabled=hormone_an())
+
+
+def _voice_instructions(ctx_daten: dict, voice_model: str, kit) -> str:
+    """Stimm-Prompt mit Hormon-Abschnitt; Delegations-Auslöser passend zum Modell."""
+    tekst = kit.voice_instructions(prompts.voice_instructions(ctx_daten, voice_model))
+    return prompts.delegation_fuer_modell(tekst, voice_model)
+
+
 def _stimme() -> str | dict[str, str]:
     v = os.getenv("DINKO_VOICE_ID", STANDARD_STIMME).strip() or STANDARD_STIMME
     return {"id": v} if v.startswith("voice_") else v
 
 
-def _responses_options(ctx_daten: dict) -> dict:
-    """Backend-Modell hinter GPT-Live. Leere Umgebungsvariable = Option weglassen."""
+def _responses_options(ctx_daten: dict, kit=None) -> dict:
+    """Backend-Modell hinter GPT-Live. Leere Umgebungsvariable = Option weglassen.
+
+    ``kit`` (voice-hormones) ergänzt den Backend-Prompt um den Abschnitt zur Gesprächslage;
+    ausgeschaltet oder ohne Kit bleibt er unverändert.
+    """
+    instructions = prompts.backend_instructions(ctx_daten)
+    if kit is not None:
+        instructions = kit.backend_instructions(instructions)
     opts: dict = {
         "model": os.getenv("DINKO_BACKEND_MODEL", "gpt-5.6-sol"),
-        "instructions": prompts.backend_instructions(ctx_daten),
+        "instructions": instructions,
         "parallel_tool_calls": False,
         "tool_choice": "auto",
     }
@@ -210,12 +237,14 @@ async def entrypoint(ctx: JobContext) -> None:
     tisina_s = _sekunden("DINKO_SILENCE_S", 7.0)
     voice_model = _voice_model()
     logger.info("GPT-Live-Modell: %s", voice_model)
+    kit = _hormone_kit(voice_model)
+    logger.info("Hormone: %s", "an" if kit.enabled else "aus")
     session = AgentSession(
         llm=GPTLiveModel(
             model=voice_model,
             voice=_stimme(),
             delegation="responses",
-            responses_options=_responses_options(ctx_daten),
+            responses_options=_responses_options(ctx_daten, kit),
         ),
         # GPT-Live steuert Turns selbst; die VAD ist nötig, damit Unterbrechen die
         # Wiedergabe stoppt.
@@ -275,7 +304,10 @@ async def entrypoint(ctx: JobContext) -> None:
             "ishod": stanje.ishod,
             "amd": stanje.amd,
             "razlog_kraja": str(getattr(ev, "reason", "") or ""),
+            "tags": kit.session_tags(),
         }
+        if kit.enabled:
+            logger.info("Hormone am Ende: %s", ", ".join(kit.session_tags()))
         protokoll.beendet = True
 
     async def spremi_na_kraju() -> None:
@@ -299,11 +331,12 @@ async def entrypoint(ctx: JobContext) -> None:
     ctx.add_shutdown_callback(spremi_na_kraju)
 
     agent = DinkoKampagne(
-        instructions=prompts.voice_instructions(ctx_daten, voice_model),
+        instructions=_voice_instructions(ctx_daten, voice_model, kit),
         stanje=stanje,
         store=store,
-        tools=[EndCallTool(end_instructions=None, ignore_on_enter=True)],
+        tools=[EndCallTool(end_instructions=None, ignore_on_enter=True), *kit.tools],
     )
+    kit.bind(agent)
     await session.start(agent=agent, room=ctx.room, room_options=_room_options())
     await ctx.connect()
 

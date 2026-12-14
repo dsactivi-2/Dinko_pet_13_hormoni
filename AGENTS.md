@@ -6,3 +6,4 @@
 - Änderungen an der Gesprächslogik mit dem synthetischen Testkontext prüfen. Bei Änderungen an Startparametern den LiveKit-Einstieg mit dem synthetischen Testkontext prüfen.
 - Kandidatenexporte, echte Gesprächskontexte, Zugangsdaten und Gesprächsprotokolle bleiben lokal. Live-Anrufe, Airtable-Schreibzugriffe und Deployments nur im ausdrücklich beauftragten Umfang ausführen.
 - Parallele Arbeiten ab einem gemeinsamen Commit auf getrennten Branches in getrennten Arbeitskopien führen. Gemeinsame Dateien vor Bearbeitung abstimmen und Änderungen vor der Zusammenführung vergleichen.
+- Gesprächslage (voice-hormones): Profil `dinko_kampagne/hormones.toml` ist Prompting und wird nur nach Freigabe von Denis geändert. Schalter `DINKO_HORMONES`, Standard an, nur `false` schaltet aus. Mit `false` müssen Prompts und Tools byte-gleich zum Stand ohne Hormone bleiben. Paket nur als Wheel mit fester Version unter `vendor/`; Skills `voice-hormones-einbau`, `-profil`, `-anweisungen`.

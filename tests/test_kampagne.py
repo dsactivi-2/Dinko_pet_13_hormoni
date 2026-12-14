@@ -551,3 +551,114 @@ class LiveKit(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+@unittest.skipUnless(importlib.util.find_spec("voice_hormones"), "voice-hormones nicht installiert")
+class Hormone(unittest.TestCase):
+    """Gesprächslage (voice-hormones): Schalter DINKO_HORMONES, Standard an."""
+
+    def setUp(self):
+        import os
+        from unittest import mock
+
+        self.ctx = prompts.kontekst({F.IME: "Amir"}, am(16))
+        self._env = mock.patch.dict(os.environ, {}, clear=False)
+        self._env.start()
+        os.environ.pop("DINKO_HORMONES", None)
+
+    def tearDown(self):
+        self._env.stop()
+
+    def _kit(self, model="gpt-live-1.1"):
+        import dinko_kampagne_livekit as einstieg
+
+        return einstieg, einstieg._hormone_kit(model)
+
+    def test_schalter_standard_an_nur_false_schaltet_aus(self):
+        import os
+
+        from dinko_kampagne.config import hormone_an
+
+        self.assertTrue(hormone_an())
+        for wert in ("false", "FALSE", " False "):
+            os.environ["DINKO_HORMONES"] = wert
+            self.assertFalse(hormone_an(), wert)
+        for wert in ("true", "0", "no", "aus", ""):
+            os.environ["DINKO_HORMONES"] = wert
+            self.assertTrue(hormone_an(), wert)
+
+    def test_profil_ist_gueltig(self):
+        from voice_hormones import HormoneProfile
+
+        from dinko_kampagne.config import HORMONE_PROFIL
+
+        p = HormoneProfile.load(HORMONE_PROFIL)
+        self.assertEqual(p.name, "dinko_kampagne")
+        self.assertIn("Delegate to the backend", p.voice_section)
+
+    def test_an_tool_und_abschnitte(self):
+        einstieg, kit = self._kit()
+        self.assertTrue(kit.enabled)
+        self.assertIn("update_hormones", [t.id for t in kit.tools])
+        stimme = einstieg._voice_instructions(self.ctx, "gpt-live-1.1", kit)
+        backend = einstieg._responses_options(self.ctx, kit)["instructions"]
+        self.assertIn("# Situacija u razgovoru", stimme)
+        self.assertNotIn("update_hormones", stimme)
+        self.assertIn("Situacija u razgovoru:", backend)
+        self.assertIn("update_hormones", backend)
+        self.assertNotIn("# Situacija u razgovoru", backend)
+
+    def test_adapter_fuer_gpt_live_plugin(self):
+        from voice_hormones.adapters import GPTLiveAdapter
+
+        for model in ("gpt-live-1.1", "gpt-live-1"):
+            _, kit = self._kit(model)
+            self.assertIsInstance(kit.controller.adapter, GPTLiveAdapter, model)
+
+    def test_aus_byte_gleich_zum_stand_ohne_hormone(self):
+        import os
+
+        os.environ["DINKO_HORMONES"] = "false"
+        for model in ("gpt-live-1.1", "gpt-live-1"):
+            einstieg, kit = self._kit(model)
+            self.assertFalse(kit.enabled)
+            self.assertEqual(kit.tools, [])
+            self.assertEqual(
+                einstieg._voice_instructions(self.ctx, model, kit),
+                prompts.voice_instructions(self.ctx, model),
+            )
+            self.assertEqual(
+                einstieg._responses_options(self.ctx, kit)["instructions"],
+                prompts.backend_instructions(self.ctx),
+            )
+            self.assertEqual(kit.session_tags(), [])
+
+    def test_gpt_live_1_mit_hormonen_ohne_klartext_ausloeser(self):
+        einstieg, kit = self._kit("gpt-live-1")
+        stimme = einstieg._voice_instructions(self.ctx, "gpt-live-1", kit)
+        self.assertNotIn("Delegate to the backend", stimme)
+        self.assertNotIn("Do not delegate", stimme)
+        self.assertIn("Generate <|SpawnThinking|>, bez komentara", stimme)
+
+    def test_grund_wird_nie_geloggt(self):
+        import asyncio
+        import logging
+
+        _, kit = self._kit()
+
+        class Duplex:
+            def append_instructions(self, _text):
+                pass
+
+        class Agent:
+            duplex_session = Duplex()
+
+        kit.bind(Agent())
+        tool = kit.tools[0]
+        fn = tool.__wrapped__ if hasattr(tool, "__wrapped__") else tool
+        geheim = "Otac preminuo, izmišljeno"
+        with self.assertLogs(level=logging.DEBUG) as logs:
+            logging.getLogger("voice_hormones").debug("start")
+            asyncio.run(fn(None, "schlechte_nachricht", "mittel", geheim))
+        self.assertNotIn(geheim, "\n".join(logs.output))
+        self.assertIn("hormone_profile:anteilnahme", kit.session_tags())

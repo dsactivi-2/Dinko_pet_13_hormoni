@@ -228,13 +228,21 @@ def _sa_kontekstom(tekst: str, ctx: dict[str, Any]) -> str:
 MODELLE_MIT_SPAWN_THINKING = frozenset({"gpt-live-1"})
 
 
-def voice_fuer_modell(model: str) -> str:
-    """Stimm-Prompt in der Delegationsfassung, die das Modell verlangt."""
+def delegation_fuer_modell(tekst: str, model: str) -> str:
+    """Setzt die Delegations-Auslöser in die Fassung, die das Modell verlangt.
+
+    Gilt für den ganzen Stimm-Prompt, also auch für angehängte Abschnitte (Hormone).
+    """
     if model.strip() in MODELLE_MIT_SPAWN_THINKING:
-        return VOICE.replace("Do not delegate", "Do not generate <|SpawnThinking|>").replace(
+        return tekst.replace("Do not delegate", "Do not generate <|SpawnThinking|>").replace(
             "Delegate to the backend", "Generate <|SpawnThinking|>"
         )
-    return VOICE
+    return tekst
+
+
+def voice_fuer_modell(model: str) -> str:
+    """Stimm-Prompt in der Delegationsfassung, die das Modell verlangt."""
+    return delegation_fuer_modell(VOICE, model)
 
 
 def voice_instructions(ctx: dict[str, Any], model: str = VOICE_MODEL_STANDARD) -> str:

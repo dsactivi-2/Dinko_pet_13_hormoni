@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import os
 from datetime import date, datetime, time
+from pathlib import Path
 from zoneinfo import ZoneInfo
 
 VERSION = "kampagne-1.0.0"
@@ -21,6 +22,15 @@ AGENT_NAME = os.getenv("DINKO_AGENT_NAME", "dinko-kampagne")
 
 # GPT-Live-Sprachmodell; überschreibbar mit DINKO_VOICE_MODEL (Rollback: gpt-live-1).
 VOICE_MODEL_STANDARD = "gpt-live-1.1"
+
+# Gesprächslage (voice-hormones): Profil im Paketordner. Schalter DINKO_HORMONES, Standard an;
+# nur der Wert „false“ schaltet aus (Entscheidung Denis, 13.12.2026).
+HORMONE_PROFIL = Path(__file__).with_name("hormones.toml")
+
+
+def hormone_an() -> bool:
+    """Hormone an, außer DINKO_HORMONES ist „false“ (Groß- und Kleinschreibung egal)."""
+    return os.getenv("DINKO_HORMONES", "true").strip().lower() != "false"
 
 # --- Airtable: Basis „GIG Casting“, Tabelle „Dinko – Kandidati“ -----------------------------
 BASE_ID = "appz3VFomHaWhuILV"
