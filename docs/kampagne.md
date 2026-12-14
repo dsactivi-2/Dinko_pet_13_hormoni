@@ -140,6 +140,34 @@ Denis am 14.12.2026).
 
 Vergleichsszenen mit und ohne Modul: [hormone-szenen.md](hormone-szenen.md).
 
+## Lejla (weibliche Kopie)
+
+Lejla ist eine eigene Kopie der Kampagne: `lejla_kampagne/` und `lejla_kampagne_livekit.py`,
+Agent-Name `lejla-kampagne`, Stimme standardmäßig `gleam` (eingebaute OpenAI-Stimme, nordamerikanisches
+Englisch; tauschen mit `DINKO_VOICE_ID`). Dinkos Code bleibt unverändert; Änderungen an Lejla
+wirken nicht auf Dinko und umgekehrt (Verbesserungen bei Bedarf in beiden nachziehen).
+
+Unterschiede zu Dinko: Name und weibliche Formen in allen Prompts und im Hormon-Profil
+(`lejla_kampagne/hormones.toml`, Name `lejla_kampagne`), im Abschnitt JEZIK zwei Sätze zum
+Sarajevo-Akzent, Transkript mit `Lejla:`, Logger `lejla.*`. Laut OpenAI („Prompting GPT-Live for
+languages and regional accents“, abgerufen 14.12.2026) ist ein Akzent per Prompt nicht garantiert;
+für einen echten Sarajevo-Akzent wäre eine eigene Stimme per Beschreibung (Prompt-to-voice) der
+nächste Schritt.
+
+Lokaler Test mit eigener Datei `.env.lejla` (Kopie von `.env.local`, durch `.gitignore` ausgeschlossen):
+
+```zsh
+cp .env.local .env.lejla && chmod 600 .env.lejla
+sed -i '' -E '/^DINKO_(PERSONA|VOICE_ID)=.*/d' .env.lejla
+source .venv-test/bin/activate
+set -a; source .env.lejla; set +a
+lk agent dev lejla_kampagne_livekit.py
+```
+
+Deploy in LiveKit Cloud: `lk agent deploy` baut aus dem Arbeitsordner mit dessen `Dockerfile`
+(LiveKit-Doku „Deploy agents“, abgerufen 14.12.2026). Das `Dockerfile` im Repo startet Dinko;
+für Lejla ist der Deploy-Weg noch offen.
+
 ## Repository und Prüfungen
 
 Haupt-Repo ist seit 14.12.2026 das private `dsactivi-2/Dinko_pet_13_hormoni`. Das frühere
