@@ -12,6 +12,7 @@ WORKDIR /app
 RUN python -m venv /app/.venv
 ENV PATH="/app/.venv/bin:$PATH"
 COPY requirements.txt ./
+COPY vendor ./vendor
 RUN pip install --no-cache-dir -r requirements.txt
 COPY dinko_kampagne ./dinko_kampagne
 COPY dinko_kampagne_livekit.py ./
