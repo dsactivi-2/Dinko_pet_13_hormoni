@@ -147,7 +147,7 @@ Ein Code für Dinko und eine weibliche Fassung; der Unterschied liegt nur in Umg
 | Variable | Leer | Werte |
 |---|---|---|
 | `DINKO_PERSONA` | Dinko (Mann) | `zena` = weibliche Fassung |
-| `DINKO_IME` | `Dina` (Vorschlag) | Name, mit dem sich die Agentin vorstellt (nur bei `zena`) |
+| `DINKO_IME` | `Lejla` | Name, mit dem sich die Agentin vorstellt (nur bei `zena`) |
 | `DINKO_VOICE_ID` | eigene Dinko-Stimme | eingebaute Stimme per API-Name, z. B. `gleam`; eigene per `voice_…` |
 | `DINKO_AGENT_NAME` | `dinko-kampagne` | eigener Name für einen zweiten Agenten in LiveKit Cloud |
 

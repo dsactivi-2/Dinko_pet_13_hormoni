@@ -31,7 +31,7 @@ HORMONE_PROFIL_ZENA = Path(__file__).with_name("hormones_zena.toml")
 # Persona: DINKO_PERSONA leer oder „dinko“ = Dinko (Mann); „zena“ = weibliche Fassung mit dem
 # Namen aus DINKO_IME. Die Stimme kommt getrennt aus DINKO_VOICE_ID.
 PERSONE = ("dinko", "zena")
-IME_ZENE_STANDARD = "Dina"  # Vorschlag, Entscheidung Denis offen
+IME_ZENE_STANDARD = "Lejla"  # Entscheidung Denis, 14.12.2026
 
 
 def persona() -> str:
