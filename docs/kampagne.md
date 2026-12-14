@@ -11,7 +11,7 @@ Einstieg ist `dinko_kampagne_livekit.py`, Agent-Name `dinko-kampagne`.
 
 Geprüft: Datumslogik, Wunschzeit, Abbildung auf Airtable-Felder, Pflichtüberschriften der
 Prompts und ihre Fassung je Sprachmodell, Registrierung der Tools, Import des Einstiegs mit
-`livekit-agents==1.8.13` (`python3 -m unittest discover -s tests` mit installierten Paketen aus
+`livekit-agents==1.9.2` (`python3 -m unittest discover -s tests` mit installierten Paketen aus
 `requirements.txt`; ohne sie werden die LiveKit-Tests übersprungen und gelten nicht als geprüft).
 
 Nicht geprüft: echter Anruf, Anrufbeantworter-Erkennung, Auflegen, Stimme, Docker-Build,
@@ -51,10 +51,14 @@ Sicherheitsnetze im Code:
   tu?“. Kommt 8 Sekunden danach nichts (`DINKO_SILENCE_HANGUP_S`), legt der Code auf.
   Höchstens zwei Nachfragen pro Anruf, bei der dritten Stille wird aufgelegt.
 - Obergrenze: Nach 8 Minuten (`DINKO_MAX_CALL_S`) legt der Code in jedem Fall auf.
-- Anrufbeantworter-Erkennung: Der LiveKit-Standard-Prompt wird um bosnische Beispiele
-  ergänzt (`prompts.AMD_DODATAK`). Kurze Meldungen wie „Halo“ oder „Molim“ gelten sofort
-  als Mensch, auch wenn sie falsch transkribiert sind. `DINKO_AMD_PROMPT=0` stellt den
-  Standard wieder her.
+- Anrufbeantworter-Erkennung (livekit-agents 1.9): nur Klassifizierung
+  (`gate_replies=False`), weil GPT-Live Sprecherwechsel selbst erkennt. Der Agent antwortet
+  ohne Wartezeit; erkennt AMD eine Maschine, unterbricht der Code ihn. Mailbox
+  (`machine-vm`): kurze Nachricht, dann auflegen. `machine-unavailable` und `machine-ivr`:
+  sofort auflegen. Anruf-Screening (`machine-screening`): weiter wie bei einem Menschen.
+  Ohne ein Wort nach `DINKO_AMD_NO_SPEECH_S` (`idle_timeout`) sagt der Agent „Halo?“.
+  Der Klassifizierer-Prompt ist ab 1.9 fest eingebaut; den bosnischen Zusatz und
+  `DINKO_AMD_PROMPT` gibt es nicht mehr.
 - Datum und Uhrzeit rechnet der Code (`dinko_kampagne/zeit.py`), nicht das Modell.
 
 ## Airtable
@@ -104,9 +108,9 @@ Fassung für `gpt-live-1` ist byte-gleich zum Stand vor dem Upgrade (Test).
 Rollback ohne Codeänderung: `DINKO_VOICE_MODEL=gpt-live-1` als Secret setzen und den Agent
 neu starten; sonst Revert des PR.
 
-Abhängigkeiten: `livekit-agents` und Plugins `1.8.13`. Ab 1.9.0 ist die
-Anrufbeantworter-Erkennung umgebaut; das Upgrade darauf ist [Issue
-#4](https://github.com/dsactivi-2/Dinko_pet_13_hormoni/issues/4).
+Abhängigkeiten: `livekit-agents` und Plugins `1.9.2` (Upgrade aus [Issue
+#4](https://github.com/dsactivi-2/Dinko_pet_13_hormoni/issues/4), Anrufbeantworter-Erkennung
+auf die Schnittstelle ab 1.9.0 umgebaut).
 
 Datenstandort (Entscheidung Denis, 14.12.2026): Dinko telefoniert außerhalb der EU und
 braucht keine EU-Verarbeitung. GPT-Live läuft direkt über den eigenen OpenAI-Schlüssel mit
