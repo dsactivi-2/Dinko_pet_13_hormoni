@@ -140,6 +140,22 @@ Denis am 14.12.2026).
 
 Vergleichsszenen mit und ohne Modul: [hormone-szenen.md](hormone-szenen.md).
 
+## Persona und Stimme
+
+Ein Code für Dinko und eine weibliche Fassung; der Unterschied liegt nur in Umgebungsvariablen:
+
+| Variable | Leer | Werte |
+|---|---|---|
+| `DINKO_PERSONA` | Dinko (Mann) | `zena` = weibliche Fassung |
+| `DINKO_IME` | `Dina` (Vorschlag) | Name, mit dem sich die Agentin vorstellt (nur bei `zena`) |
+| `DINKO_VOICE_ID` | eigene Dinko-Stimme | eingebaute Stimme per API-Name, z. B. `gleam`; eigene per `voice_…` |
+| `DINKO_AGENT_NAME` | `dinko-kampagne` | eigener Name für einen zweiten Agenten in LiveKit Cloud |
+
+`zena` ersetzt im Stimm-, Backend-, Begrüßungs- und Mailbox-Text nur Name und die Formen der
+Sprecherin (`ZENSKE_ZAMJENE` in `prompts.py`) und nimmt das Hormon-Profil `hormones_zena.toml`.
+Dinkos Texte bleiben byte-gleich (Tests `Persona`). Eingebaute GPT-Live-Stimmen mit API-Namen:
+OpenAI „Managing GPT-Live sessions“, Abschnitt „Voice options“.
+
 ## Repository und Prüfungen
 
 Haupt-Repo ist seit 14.12.2026 das private `dsactivi-2/Dinko_pet_13_hormoni`. Das frühere

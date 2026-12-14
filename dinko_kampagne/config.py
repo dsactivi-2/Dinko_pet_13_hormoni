@@ -26,6 +26,27 @@ VOICE_MODEL_STANDARD = "gpt-live-1.1"
 # Gesprächslage (voice-hormones): Profil im Paketordner. Schalter DINKO_HORMONES, Standard an;
 # nur der Wert „false“ schaltet aus (Entscheidung Denis, 13.12.2026).
 HORMONE_PROFIL = Path(__file__).with_name("hormones.toml")
+HORMONE_PROFIL_ZENA = Path(__file__).with_name("hormones_zena.toml")
+
+# Persona: DINKO_PERSONA leer oder „dinko“ = Dinko (Mann); „zena“ = weibliche Fassung mit dem
+# Namen aus DINKO_IME. Die Stimme kommt getrennt aus DINKO_VOICE_ID.
+PERSONE = ("dinko", "zena")
+IME_ZENE_STANDARD = "Dina"  # Vorschlag, Entscheidung Denis offen
+
+
+def persona() -> str:
+    """„dinko“ oder „zena“. Unbekannte Werte fallen auf „dinko“ zurück."""
+    p = os.getenv("DINKO_PERSONA", "").strip().lower()
+    return p if p in PERSONE else "dinko"
+
+
+def ime_agenta() -> str:
+    """Name, mit dem sich die Agentin vorstellt (nur für die Persona „zena“)."""
+    return os.getenv("DINKO_IME", "").strip() or IME_ZENE_STANDARD
+
+
+def hormon_profil() -> Path:
+    return HORMONE_PROFIL_ZENA if persona() == "zena" else HORMONE_PROFIL
 
 
 def hormone_an() -> bool:

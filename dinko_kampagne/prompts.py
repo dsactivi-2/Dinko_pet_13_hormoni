@@ -9,6 +9,9 @@ VOICE steht in der Fassung für gpt-live-1.1. Für gpt-live-1 verlangt OpenAI st
 „Delegate to the backend“ `Generate <|SpawnThinking|>` und statt „Do not delegate“
 `Do not generate <|SpawnThinking|>` (Prompting GPT-Live, abgerufen 14.12.2026).
 voice_instructions() setzt die Fassung je Modell ein.
+
+Persona: Die Texte sind für Dinko (Mann) geschrieben. Für DINKO_PERSONA=zena ersetzt
+za_personu() Name und die Formen der Sprecherin (ZENSKE_ZAMJENE); alles andere bleibt gleich.
 """
 
 from __future__ import annotations
@@ -18,7 +21,15 @@ from datetime import datetime
 from typing import Any
 
 from . import zeit
-from .config import CAMPAIGN, PITANJA, PITANJE_VOZACKA, VOICE_MODEL_STANDARD, F
+from .config import (
+    CAMPAIGN,
+    PITANJA,
+    PITANJE_VOZACKA,
+    VOICE_MODEL_STANDARD,
+    F,
+    ime_agenta,
+    persona,
+)
 
 VOICE = """ULOGA I SVRHA
 
@@ -181,6 +192,41 @@ GOVORNA_POSTA = (
 )
 
 
+# Weibliche Fassung: nur Name und die Formen der Sprecherin. {ime} = DINKO_IME.
+# Jede Zeile muss in einem der Texte vorkommen (Test), sonst wurde ein Text geändert.
+ZENSKE_ZAMJENE: tuple[tuple[str, str], ...] = (
+    ("Ti si Dinko, digitalni asistent JobStepa.", "Ti si {ime}, digitalna asistentica JobStepa."),
+    ("„Zdravo, ovdje Dinko, digitalni asistent JobStepa.", "„Zdravo, ovdje {ime}, digitalna asistentica JobStepa."),
+    ("jasno reci da si digitalni asistent JobStepa", "jasno reci da si digitalna asistentica JobStepa"),
+    ("Ako si se već predstavio,", "Ako si se već predstavila,"),
+    ("„Jesam li dobio …?“", "„Jesam li dobila …?“"),
+    ("da si Dinko iz JobStepa", "da si {ime} iz JobStepa"),
+    ("a ti si već odgovorio,", "a ti si već odgovorila,"),
+    ("Ti si backend za Dinkov kratki poziv u ime JobStepa.", "Ti si backend za kratki poziv koji {ime} vodi u ime JobStepa."),
+    ("kratko kao Dinko, digitalni asistent JobStepa", "kratko kao {ime}, digitalna asistentica JobStepa"),
+    ("da je zvao Dinko iz JobStepa", "da je zvala {ime} iz JobStepa"),
+)
+
+
+def za_personu(tekst: str, persona_: str | None = None, ime: str | None = None) -> str:
+    """Text in der Fassung der Persona. „dinko“ gibt den Text unverändert zurück."""
+    persona_ = persona() if persona_ is None else persona_
+    if persona_ != "zena":
+        return tekst
+    ime = ime_agenta() if ime is None else ime
+    for staro, novo in ZENSKE_ZAMJENE:
+        tekst = tekst.replace(staro, novo.format(ime=ime))
+    return tekst
+
+
+def pozdrav_rezerva() -> str:
+    return za_personu(POZDRAV_REZERVA)
+
+
+def govorna_posta() -> str:
+    return za_personu(GOVORNA_POSTA)
+
+
 def kontekst(polja: dict[str, Any], now: datetime) -> dict[str, Any]:
     """Kontext für genau einen Anruf. Enthält weder Telefonnummer noch Record-ID."""
     ime = str(polja.get(F.IME) or "").strip()
@@ -241,8 +287,8 @@ def delegation_fuer_modell(tekst: str, model: str) -> str:
 
 
 def voice_fuer_modell(model: str) -> str:
-    """Stimm-Prompt in der Delegationsfassung, die das Modell verlangt."""
-    return delegation_fuer_modell(VOICE, model)
+    """Stimm-Prompt in der Delegationsfassung, die das Modell verlangt, für die aktive Persona."""
+    return delegation_fuer_modell(za_personu(VOICE), model)
 
 
 def voice_instructions(ctx: dict[str, Any], model: str = VOICE_MODEL_STANDARD) -> str:
@@ -250,4 +296,4 @@ def voice_instructions(ctx: dict[str, Any], model: str = VOICE_MODEL_STANDARD) -
 
 
 def backend_instructions(ctx: dict[str, Any]) -> str:
-    return _sa_kontekstom(BACKEND, ctx)
+    return _sa_kontekstom(za_personu(BACKEND), ctx)

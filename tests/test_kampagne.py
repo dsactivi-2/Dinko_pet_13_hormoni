@@ -662,3 +662,98 @@ class Hormone(unittest.TestCase):
             asyncio.run(fn(None, "schlechte_nachricht", "mittel", geheim))
         self.assertNotIn(geheim, "\n".join(logs.output))
         self.assertIn("hormone_profile:anteilnahme", kit.session_tags())
+
+
+class Persona(unittest.TestCase):
+    """DINKO_PERSONA: leer = Dinko, zena = weibliche Fassung. Dinko bleibt byte-gleich."""
+
+    MUSKE = ("Dinko,", "Dinko iz", "Dinkov", "digitalni asistent", "predstavio", "dobio",
+             "odgovorio", "zvao ")
+
+    def setUp(self):
+        import os
+        from unittest import mock
+
+        self._env = mock.patch.dict(os.environ, {}, clear=False)
+        self._env.start()
+        for k in ("DINKO_PERSONA", "DINKO_IME"):
+            os.environ.pop(k, None)
+        self.ctx = prompts.kontekst({F.IME: "Amir"}, am(16))
+
+    def tearDown(self):
+        self._env.stop()
+
+    def test_standard_ist_dinko_unveraendert(self):
+        from dinko_kampagne.config import persona
+
+        self.assertEqual(persona(), "dinko")
+        self.assertEqual(prompts.voice_fuer_modell("gpt-live-1.1"), prompts.VOICE)
+        self.assertEqual(prompts.pozdrav_rezerva(), prompts.POZDRAV_REZERVA)
+        self.assertEqual(prompts.govorna_posta(), prompts.GOVORNA_POSTA)
+        self.assertIn(prompts.BACKEND, prompts.backend_instructions(self.ctx))
+
+    def test_unbekannte_persona_faellt_auf_dinko(self):
+        import os
+
+        from dinko_kampagne.config import persona
+
+        os.environ["DINKO_PERSONA"] = "xyz"
+        self.assertEqual(persona(), "dinko")
+
+    def test_jede_zamjena_trifft(self):
+        texte = (prompts.VOICE, prompts.BACKEND, prompts.POZDRAV_REZERVA, prompts.GOVORNA_POSTA)
+        alle = "\n".join(texte)
+        for staro, _ in prompts.ZENSKE_ZAMJENE:
+            self.assertIn(staro, alle, staro)
+
+    def test_zena_ohne_maennliche_formen(self):
+        import os
+
+        os.environ["DINKO_PERSONA"] = "zena"
+        os.environ["DINKO_IME"] = "Lana"
+        texte = [
+            prompts.voice_fuer_modell("gpt-live-1.1"),
+            prompts.voice_fuer_modell("gpt-live-1"),
+            prompts.backend_instructions(self.ctx).split("DINKO_CONTEXT —")[0],
+            prompts.pozdrav_rezerva(),
+            prompts.govorna_posta(),
+        ]
+        for t in texte:
+            for m in self.MUSKE:
+                self.assertNotIn(m, t)
+        self.assertIn("Ti si Lana, digitalna asistentica JobStepa.", texte[0])
+        self.assertIn("Generate <|SpawnThinking|>", texte[1])
+
+    def test_zena_standardname(self):
+        import os
+
+        from dinko_kampagne.config import IME_ZENE_STANDARD
+
+        os.environ["DINKO_PERSONA"] = "zena"
+        self.assertIn(f"ovdje {IME_ZENE_STANDARD},", prompts.voice_fuer_modell("gpt-live-1.1"))
+
+    @unittest.skipUnless(importlib.util.find_spec("voice_hormones"), "voice-hormones nicht installiert")
+    def test_hormon_profil_je_persona(self):
+        import os
+
+        from voice_hormones import HormoneProfile
+
+        from dinko_kampagne.config import hormon_profil
+
+        self.assertEqual(HormoneProfile.load(hormon_profil()).name, "dinko_kampagne")
+        os.environ["DINKO_PERSONA"] = "zena"
+        p = HormoneProfile.load(hormon_profil())
+        self.assertEqual(p.name, "dinko_kampagne_zena")
+        texte = " ".join(p.directives.values()) if hasattr(p, "directives") else ""
+        self.assertNotIn("topliji", texte)
+        self.assertNotIn("Budi konkretan", texte)
+
+    def test_stimme_per_name(self):
+        import os
+
+        import dinko_kampagne_livekit as einstieg
+
+        os.environ["DINKO_VOICE_ID"] = "gleam"
+        self.assertEqual(einstieg._stimme(), "gleam")
+        os.environ["DINKO_VOICE_ID"] = "voice_abc"
+        self.assertEqual(einstieg._stimme(), {"id": "voice_abc"})

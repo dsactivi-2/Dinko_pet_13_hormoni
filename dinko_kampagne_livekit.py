@@ -49,11 +49,13 @@ from dinko_kampagne.airtable import AirtableStore, gueltige_record_id
 from dinko_kampagne.config import (
     AGENT_NAME,
     CAMPAIGN_ID,
-    HORMONE_PROFIL,
     VERSION,
     VOICE_MODEL_STANDARD,
     F,
+    hormon_profil,
     hormone_an,
+    ime_agenta,
+    persona,
 )
 from dinko_kampagne.dialog import DialogProtokoll
 from dinko_kampagne.ishod import Stanje, zavrsna_polja
@@ -114,7 +116,7 @@ def _voice_model() -> str:
 
 def _hormone_kit(voice_model: str):
     """Gesprächslage je Gespräch. Aus (DINKO_HORMONES=false): ändert weder Prompts noch Tools."""
-    return hormone_install(HORMONE_PROFIL, model=f"openai/{voice_model}", enabled=hormone_an())
+    return hormone_install(hormon_profil(), model=f"openai/{voice_model}", enabled=hormone_an())
 
 
 def _voice_instructions(ctx_daten: dict, voice_model: str, kit) -> str:
@@ -237,6 +239,7 @@ async def entrypoint(ctx: JobContext) -> None:
     tisina_s = _sekunden("DINKO_SILENCE_S", 7.0)
     voice_model = _voice_model()
     logger.info("GPT-Live-Modell: %s", voice_model)
+    logger.info("Persona: %s", "dinko" if persona() == "dinko" else f"zena ({ime_agenta()})")
     kit = _hormone_kit(voice_model)
     logger.info("Hormone: %s", "an" if kit.enabled else "aus")
     session = AgentSession(
@@ -385,7 +388,7 @@ async def entrypoint(ctx: JobContext) -> None:
 
     if stanje.amd == "machine-vm":
         try:
-            handle = session.generate_reply(instructions=prompts.GOVORNA_POSTA)
+            handle = session.generate_reply(instructions=prompts.govorna_posta())
             await handle.wait_for_playout()
         except Exception:
             logger.exception("Nachricht auf der Mailbox fehlgeschlagen")
@@ -423,7 +426,7 @@ async def entrypoint(ctx: JobContext) -> None:
         if not stanje.dinko_govorio:
             logger.info("Dinko war still – Begrüßung durch den Code")
             try:
-                session.generate_reply(instructions=prompts.POZDRAV_REZERVA)
+                session.generate_reply(instructions=prompts.pozdrav_rezerva())
             except Exception:
                 logger.exception("Begrüßung durch den Code fehlgeschlagen")
 
