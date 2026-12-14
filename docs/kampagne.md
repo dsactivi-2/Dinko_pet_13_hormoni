@@ -164,6 +164,8 @@ set -a; source .env.lejla; set +a
 lk agent dev lejla_kampagne_livekit.py
 ```
 
+Stimmen vergleichen: lokales Dashboard `tools/voice_testing/` (Hörprobe, Live-Start je Stimme, Bewertung 0–10, Auswahl), siehe dortiges README.
+
 Deploy in LiveKit Cloud: `lk agent deploy` baut aus dem Arbeitsordner mit dessen `Dockerfile`
 (LiveKit-Doku „Deploy agents“, abgerufen 14.12.2026). Das `Dockerfile` im Repo startet Dinko;
 für Lejla ist der Deploy-Weg noch offen.

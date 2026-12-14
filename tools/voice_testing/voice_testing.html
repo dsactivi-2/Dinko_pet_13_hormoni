@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><title>Lejla Voice-Testing</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;700&display=swap" rel="stylesheet">
+<style>
+/* Design nach job-step.com: Roboto, Petrol #6097A0, Text #333, Linien #ddd, Radius 20px */
+:root{--acc:#6097A0;--acc-hell:rgba(95,151,160,.12);--ink:#333333;--mut:#999999;--line:#dddddd;--bg:#f7f9f9;--card:#FFFFFF;--warn:#b4442f}
+*{box-sizing:border-box}body{margin:0;font:15px/1.5 'Roboto',-apple-system,"Segoe UI",sans-serif;background:var(--bg);color:var(--ink)}
+.kopfzeile{display:flex;align-items:center;gap:14px;padding:14px 28px;background:var(--acc);color:#fff}
+.kopfzeile img{width:44px;height:44px;background:#fff;border-radius:50%;padding:4px}
+.kopfzeile b{font-size:20px;font-weight:700;letter-spacing:.02em}.kopfzeile span{opacity:.9;font-weight:300}
+.wrap{display:grid;grid-template-columns:300px 1fr;min-height:calc(100vh - 72px)}
+aside{border-right:1px solid var(--line);padding:22px 18px;background:var(--card)}
+aside h1{font-size:22px;font-weight:300;color:var(--acc);margin:0 0 4px}aside p{margin:0 0 16px;color:var(--mut);font-size:13px}
+.st{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;padding:11px 14px;margin:6px 0;border:2px solid var(--line);border-radius:20px;background:transparent;color:var(--ink);font:inherit;cursor:pointer}
+.st:hover{border-color:var(--acc)}.st.akt{border-color:var(--acc);background:var(--acc-hell)}.st small{color:var(--mut)}
+.st .pkt{font-variant-numeric:tabular-nums;font-weight:700;color:var(--acc);text-align:right}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#2fa36b;margin-right:6px}
+main{padding:26px 32px;max-width:1000px}
+.kopf{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
+h2{margin:0;font-size:40px;font-weight:300;color:var(--acc)}.mut{color:var(--mut)}
+button{padding:10px 22px;border:2px solid var(--acc);border-radius:20px;background:transparent;color:var(--acc);font:inherit;font-weight:700;cursor:pointer}
+button:hover{background:var(--acc);color:#fff}
+button.pri{background:var(--acc);color:#fff}button.stop{border-color:var(--warn);color:var(--warn)}button.stop:hover{background:var(--warn);color:#fff}
+button:disabled{opacity:.45;cursor:default}button:disabled:hover{background:transparent;color:var(--acc)}
+.box{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:20px 22px;margin-top:18px;box-shadow:0 2px 10px rgba(0,0,0,.05)}
+.box h3{margin:0 0 12px;font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--acc)}
+audio{width:100%}
+.reihe{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+pre{max-height:180px;overflow:auto;background:#f3f5f5;border:1px solid var(--line);border-radius:12px;padding:10px;font-size:11px;margin:12px 0 0;white-space:pre-wrap;color:#555}
+.krit{display:grid;grid-template-columns:180px 1fr 32px;align-items:center;gap:12px;margin:8px 0}
+.krit output{text-align:right;font-weight:700;color:var(--acc);font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--acc)}
+input[type=text],textarea{width:100%;padding:10px 14px;border:1px solid var(--line);border-radius:20px;background:#fff;color:var(--ink);font:inherit}
+input[type=text]:focus,textarea:focus{outline:none;border-color:var(--acc)}
+textarea{min-height:56px;resize:vertical;margin-top:8px;border-radius:14px}
+.tab{overflow-x:auto}table{width:100%;border-collapse:collapse}th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;font-variant-numeric:tabular-nums;font-size:13px}
+th{color:var(--mut);font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em}tr.top td{background:var(--acc-hell);font-weight:700}
+.ok{color:#2f8a5f;font-size:13px}.fehl{color:var(--warn);font-size:13px}
+.gewaehlt{display:inline-block;padding:2px 10px;border-radius:20px;background:var(--acc);color:#fff;font-size:11px;font-weight:700;margin-left:8px}
+#schnitt{color:var(--acc);font-size:18px}
+</style></head><body><div class="kopfzeile"><img src="/logo.png" alt="JobStep"><b>JobStep</b><span>Lejla · Voice-Testing</span></div><div class="wrap">
+<aside><h1>Stimmen</h1><p>Stimme wählen, anhören, live testen, bewerten. Jede Bewertung wird gespeichert.</p>
+<label class="mut" style="font-size:12px">Wer bewertet?</label><input type="text" id="rater" placeholder="z. B. Denis" style="margin:4px 0 12px">
+<div id="liste"></div>
+<div style="margin-top:16px"><button id="csv" style="width:100%">Alle Bewertungen als CSV</button><button id="aus" style="width:100%;margin-top:8px">Dashboard beenden</button></div><div id="verbindung" class="fehl" style="margin-top:10px"></div></aside>
+<main>
+<div class="kopf"><div><div class="mut" id="her"></div><h2 id="titel"></h2></div><div id="auswahlInfo"></div></div>
+<div class="box"><h3>1 · Hörprobe</h3><audio id="audio" controls></audio>
+<div class="mut" style="font-size:12px;margin-top:6px">Gleicher bosnischer Text für alle Stimmen, gpt-live-1.1, Lejlas Sarajevo-Anweisung.</div></div>
+<div class="box"><h3>2 · Live testen</h3>
+<div class="reihe"><button class="pri" id="start">Lejla mit dieser Stimme starten</button><button class="stop" id="stop">Stoppen</button>
+<button id="konsole" disabled>Agent Console öffnen</button><span id="liveInfo" class="mut"></span></div>
+<pre id="log"></pre></div>
+<div class="box"><h3>3 · Bewerten (0–10)</h3><div id="regler"></div>
+<textarea id="notiz" placeholder="Notiz, z. B. „č/ć zu englisch“ oder „klingt wie aus Sarajevo“"></textarea>
+<div class="reihe" style="margin-top:10px;justify-content:space-between"><span>Schnitt <b id="schnitt">5.0</b></span>
+<span><span id="gespeichert" class="ok"></span> <button class="pri" id="speichern">Bewertung speichern</button></span></div></div>
+<div class="box"><h3>Übersicht aller Stimmen</h3><div id="uebersicht"></div>
+<div class="reihe" style="margin-top:12px"><button id="waehlen">Diese Stimme für Lejla auswählen</button><span id="waehlenInfo" class="ok"></span></div></div>
+<div class="box"><h3>Verlauf dieser Stimme</h3><div id="verlauf"></div></div>
+</main></div>
+<script>
+const KRIT=[["akzent","Sarajevo-Akzent"],["natur","Natürlichkeit"],["verst","Verständlichkeit"],["waerme","Wärme, Sympathie"],["gesamt","Gesamteindruck"]];
+const KURZ={akzent:"Akzent",natur:"Natürl.",verst:"Verständl.",waerme:"Wärme",gesamt:"Gesamt"};
+let STIMMEN=[],B=[],akt=null,auswahl={},status={};
+const $=id=>document.getElementById(id);
+const esc=t=>String(t??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const sch=x=>KRIT.reduce((a,k)=>a+x[k[0]],0)/KRIT.length;
+const f1=v=>v==null?"–":v.toFixed(1);
+try{$("rater").value=localStorage.getItem("lejla-rater")||""}catch(e){}
+$("rater").addEventListener("input",()=>{try{localStorage.setItem("lejla-rater",$("rater").value)}catch(e){}});
+async function api(p,d){const r=await fetch(p,d?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(d)}:{});const j=await r.json();if(!r.ok)throw new Error(j.fehler||r.status);return j}
+function stats(id){const b=B.filter(x=>x.stimme===id);if(!b.length)return{n:0,s:null};const o={n:b.length,s:b.reduce((a,x)=>a+sch(x),0)/b.length};KRIT.forEach(k=>o[k[0]]=b.reduce((a,x)=>a+x[k[0]],0)/b.length);return o}
+function liste(){$("liste").innerHTML=STIMMEN.map(s=>{const t=stats(s.id);return `<button class="st ${s.id===akt?"akt":""}" data-id="${s.id}"><span>${status.laeuft&&status.stimme===s.id?'<span class="dot"></span>':""}${s.nr} · <b>${s.id}</b>${auswahl.stimme===s.id?' ✓':""}<br><small>${esc(s.herkunft)}</small></span><span class="pkt">${f1(t.s)}<br><small>${t.n}×</small></span></button>`}).join("");
+ $("liste").querySelectorAll(".st").forEach(b=>b.onclick=()=>waehle(b.dataset.id))}
+function regler(){$("regler").innerHTML=KRIT.map(k=>`<div class="krit"><label>${k[1]}</label><input type="range" min="0" max="10" value="5" data-k="${k[0]}"><output>5</output></div>`).join("");
+ $("regler").querySelectorAll("input").forEach(r=>r.oninput=()=>{r.nextElementSibling.textContent=r.value;let s=0;$("regler").querySelectorAll("input").forEach(x=>s+=+x.value);$("schnitt").textContent=(s/KRIT.length).toFixed(1)})}
+function waehle(id){akt=id;const s=STIMMEN.find(x=>x.id===id);$("titel").textContent=s.id;$("her").textContent=`Nr. ${s.nr} · ${s.herkunft}`;$("audio").src="/mp3/"+s.probe;regler();$("schnitt").textContent="5.0";$("notiz").value="";$("gespeichert").textContent="";zeige()}
+function zeige(){liste();
+ const z=STIMMEN.map(s=>({id:s.id,...stats(s.id)})).sort((a,b)=>(b.s??-1)-(a.s??-1));
+ $("uebersicht").innerHTML=`<div class="tab"><table><tr><th>Rang</th><th>Stimme</th><th>Schnitt</th>${KRIT.map(k=>`<th>${KURZ[k[0]]}</th>`).join("")}<th>Anzahl</th></tr>${z.map((r,i)=>`<tr class="${i===0&&r.s!=null?"top":""}"><td>${r.s==null?"–":i+1}</td><td>${r.id}${auswahl.stimme===r.id?'<span class="gewaehlt">ausgewählt</span>':""}</td><td>${f1(r.s)}</td>${KRIT.map(k=>`<td>${f1(r[k[0]])}</td>`).join("")}<td>${r.n}</td></tr>`).join("")}</table></div>`;
+ const v=B.filter(x=>x.stimme===akt).slice().reverse();
+ $("verlauf").innerHTML=v.length?`<div class="tab"><table><tr><th>Zeit</th><th>Wer</th><th>Schnitt</th>${KRIT.map(k=>`<th>${KURZ[k[0]]}</th>`).join("")}<th>Notiz</th></tr>${v.map(x=>`<tr><td>${esc(x.zeit.replace("T"," "))}</td><td>${esc(x.rater)}</td><td>${sch(x).toFixed(1)}</td>${KRIT.map(k=>`<td>${x[k[0]]}</td>`).join("")}<td>${esc(x.notiz)}</td></tr>`).join("")}</table></div>`:'<span class="mut">Noch keine Bewertung.</span>';
+ $("auswahlInfo").innerHTML=auswahl.stimme?`<span class="mut">Ausgewählt:</span> <b>${auswahl.stimme}</b>`:""}
+$("speichern").onclick=async()=>{const d={stimme:akt,rater:$("rater").value.trim(),notiz:$("notiz").value.trim()};$("regler").querySelectorAll("input").forEach(r=>d[r.dataset.k]=+r.value);
+ try{await api("/api/bewertung",d);B=await api("/api/bewertungen");$("notiz").value="";$("gespeichert").textContent="Gespeichert ✓";setTimeout(()=>$("gespeichert").textContent="",2500);zeige()}catch(e){$("gespeichert").innerHTML=`<span class="fehl">${esc(e.message)}</span>`}}
+$("waehlen").onclick=async()=>{auswahl=await api("/api/auswahl",{stimme:akt});$("waehlenInfo").textContent=`${akt} ausgewählt – sag Claude Bescheid, dann wird sie Lejlas Standard.`;zeige()}
+$("start").onclick=async()=>{$("liveInfo").textContent="startet …";try{await api("/api/start",{stimme:akt})}catch(e){$("liveInfo").innerHTML=`<span class="fehl">${esc(e.message)}</span>`}}
+$("stop").onclick=async()=>{await api("/api/stop",{});$("liveInfo").textContent="gestoppt"}
+$("konsole").onclick=()=>{if(status.konsole)window.open(status.konsole,"_blank")}
+$("csv").onclick=()=>{location.href="/api/export.csv"}
+$("aus").onclick=async()=>{if(!confirm("Dashboard und laufenden Agenten beenden?"))return;try{await api("/api/beenden",{})}catch(e){}document.body.innerHTML='<p style="padding:30px">Dashboard beendet. Neu starten: Doppelklick auf „Lejla Voice-Testing.command“.</p>'}
+let geoeffnet=null;
+async function poll(){try{status=await api("/api/status");
+ $("log").textContent=status.log.join("\n");$("log").scrollTop=1e9;
+ $("konsole").disabled=!status.konsole;
+ if(status.laeuft){$("liveInfo").textContent=status.konsole?`läuft mit ${status.stimme} – Agent Console offen`:`${status.stimme} startet …`;
+   if(status.konsole&&geoeffnet!==status.konsole){geoeffnet=status.konsole;window.open(status.konsole,"_blank")}}
+ else if($("liveInfo").textContent.startsWith("läuft"))$("liveInfo").textContent="beendet";
+ liste();$("verbindung").textContent=""}catch(e){$("verbindung").textContent="Keine Verbindung zum Dashboard-Server. Doppelklick auf „Lejla Voice-Testing.command“."}setTimeout(poll,1500)}
+(async()=>{STIMMEN=await api("/api/stimmen");B=await api("/api/bewertungen");auswahl=await api("/api/auswahl");waehle(STIMMEN[0].id);poll()})();
+</script></body></html>
