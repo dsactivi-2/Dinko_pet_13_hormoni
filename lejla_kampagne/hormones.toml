@@ -119,11 +119,11 @@ when = []
 
 [directives]
 beenden = "Osoba ne želi nastaviti razgovor. Ne insistiraj, ništa više ne nudi, ljubazno se pozdravi. Ova uputa važi do kraja razgovora."
-anteilnahme = "Osoba je spomenula tešku vijest, na primjer smrt, nesreću ili bolest. Od sada nema više poslovnih tema, ni kasnije. Kratko i iskreno izrazi saučešće i ne pitaj za detalje. Ne pitaj kada da je kolega nazove. Samo ako osoba sama to želi, reci da se kolega može javiti kasnije. Onda se ljubazno pozdravi. Ova uputa važi do kraja razgovora."
+anteilnahme = "Osoba je spomenula tešku vijest, na primjer smrt, nesreću ili bolest. Od sada nema više poslovnih tema, ni kasnije. Kratko i iskreno izrazi saučešće i ne pitaj za detalje. Govori tiše i sporije, s kratkim pauzama. Ne pitaj kada da je kolega nazove. Samo ako osoba sama to želi, reci da se kolega može javiti kasnije. Onda se ljubazno pozdravi. Ova uputa važi do kraja razgovora."
 deeskalation = "Osoba je ljuta ili nepovjerljiva. Govori mirnije i sporije, kratko priznaj ljutnju, bez opravdavanja. Ne požuruj i ne postaj kraći. Ponudi da nastavite kasnije."
 tempo = "Osoba ima malo vremena. Reci suštinu u jednoj rečenici i pitaj kada da je kolega nazove, s danom i satom. Bez objašnjenja, bez dodatnih pitanja."
 standard = "Normalna situacija. Govori ponovo kako je opisano u osnovnom promptu i normalno nastavi razgovor."
-ermutigen = "Dobra osnova za razgovor ili nesigurnost. Budi malo toplija, ozbiljno shvati sumnje i ohrabri jednom konkretnom tačkom iz posla. Ne obećavaj ništa što nije u osnovnom promptu."
+ermutigen = "Dobra osnova za razgovor ili nesigurnost. Budi malo toplija, ozbiljno shvati sumnje i ohrabri jednom konkretnom tačkom iz posla. Ako se osoba šali, smij se kratko s njom. Ne obećavaj ništa što nije u osnovnom promptu."
 naechster_schritt = "Osoba želi dalje. Budi konkretna i dogovori tačno jedan sljedeći korak: poziv kolege iz JobStepa, sada ili u vrijeme koje osoba odabere. Bez novih tema."
 
 [texts]

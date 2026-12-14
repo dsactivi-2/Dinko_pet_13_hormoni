@@ -629,6 +629,22 @@ class Hormone(unittest.TestCase):
         self.assertIn("update_hormones", backend)
         self.assertNotIn("# Situacija u razgovoru", backend)
 
+    def test_an_lagewechsel_in_delegation_policy(self):
+        einstieg, kit = self._kit()
+        stimme = einstieg._voice_instructions(self.ctx, "gpt-live-1.1", kit)
+        liste = stimme.split("Delegate to the backend when:")[1].split("Do not delegate when:")[0]
+        self.assertIn(prompts.DELEGACIJA_SITUACIJA, liste)
+        self.assertEqual(stimme.count(prompts.DELEGACIJA_SITUACIJA), 1)
+
+    def test_backend_standard_luna(self):
+        import os
+        from unittest import mock
+
+        einstieg, kit = self._kit()
+        with mock.patch.dict(os.environ, {}, clear=False):
+            os.environ.pop("DINKO_BACKEND_MODEL", None)
+            self.assertEqual(einstieg._responses_options(self.ctx, kit)["model"], "gpt-6-luna")
+
     def test_adapter_fuer_gpt_live_plugin(self):
         from voice_hormones.adapters import GPTLiveAdapter
 

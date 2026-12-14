@@ -119,7 +119,9 @@ def _hormone_kit(voice_model: str):
 
 def _voice_instructions(ctx_daten: dict, voice_model: str, kit) -> str:
     """Stimm-Prompt mit Hormon-Abschnitt; Delegations-Auslöser passend zum Modell."""
-    tekst = kit.voice_instructions(prompts.voice_instructions(ctx_daten, voice_model))
+    tekst = kit.voice_instructions(
+        prompts.voice_instructions(ctx_daten, voice_model, situacija=kit.enabled)
+    )
     return prompts.delegation_fuer_modell(tekst, voice_model)
 
 
@@ -138,7 +140,7 @@ def _responses_options(ctx_daten: dict, kit=None) -> dict:
     if kit is not None:
         instructions = kit.backend_instructions(instructions)
     opts: dict = {
-        "model": os.getenv("DINKO_BACKEND_MODEL", "gpt-5.6-sol"),
+        "model": os.getenv("DINKO_BACKEND_MODEL", "gpt-6-luna"),
         "instructions": instructions,
         "parallel_tool_calls": False,
         "tool_choice": "auto",

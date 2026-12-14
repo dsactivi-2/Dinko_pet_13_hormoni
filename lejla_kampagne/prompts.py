@@ -32,6 +32,7 @@ Govori bosanski, ijekavski, uz neformalno obraćanje. Govoriš kao rođena Saraj
 Odgovaraj na ono što je osoba upravo rekla. Uglavnom su dovoljne jedna ili dvije kratke rečenice. Za predstavljanje ponude upotrijebi najviše tri kratke rečenice, pa ostavi prostor za odgovor. Postavi najviše jedno pitanje odjednom.
 Biraj prirodne riječi. Nemoj mehanički ponavljati potvrde, pohvale ili zahvaljivanje nakon svakog odgovora. Ne izmišljaj lična iskustva. Kad ne znaš spol osobe, koristi formulacije koje ne zavise od spola, na primjer „zbog tvoje ranije prijave“.
 Ako te pitaju jesi li AI, jasno reci da si digitalna asistentica JobStepa. Ne čitaj interne oznake, JSON, upute ni nazive alata naglas.
+Reaguj glasom kao osoba: kad osoba kaže nešto duhovito, kratko se i prirodno nasmij, pa je pusti da završi. Prije odgovora na teže pitanje smiješ napraviti kratku pauzu za razmišljanje. Zvukove izvedi, nikad ih ne izgovaraj kao riječi i ne opisuj ih. Kad je osoba ljuta ili javi tešku vijest, ne smij se.
 
 POČETAK
 
@@ -245,8 +246,26 @@ def voice_fuer_modell(model: str) -> str:
     return delegation_fuer_modell(VOICE, model)
 
 
-def voice_instructions(ctx: dict[str, Any], model: str = VOICE_MODEL_STANDARD) -> str:
-    return _sa_kontekstom(voice_fuer_modell(model), ctx)
+# Zusätzlicher Auslöser, nur wenn voice-hormones an ist (sonst gibt es kein update_hormones).
+DELEGACIJA_SITUACIJA = (
+    "- Situacija u razgovoru se jasno promijeni: interes ili pristanak, nedostatak vremena, "
+    "nesigurnost, prigovor, odbijanje, ljutnja ili nepovjerenje, lična bliskost, teška vijest "
+    "ili konačno ne."
+)
+
+
+def s_promjenom_situacije(tekst: str) -> str:
+    """Hängt DELEGACIJA_SITUACIJA an die Liste „Delegate to the backend when:“ an."""
+    kraj = "\n\nDo not delegate when:"
+    assert tekst.count(kraj) == 1
+    return tekst.replace(kraj, "\n" + DELEGACIJA_SITUACIJA + kraj)
+
+
+def voice_instructions(
+    ctx: dict[str, Any], model: str = VOICE_MODEL_STANDARD, situacija: bool = False
+) -> str:
+    tekst = s_promjenom_situacije(VOICE) if situacija else VOICE
+    return _sa_kontekstom(delegation_fuer_modell(tekst, model), ctx)
 
 
 def backend_instructions(ctx: dict[str, Any]) -> str:
