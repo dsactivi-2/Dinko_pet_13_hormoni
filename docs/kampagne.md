@@ -116,11 +116,35 @@ ohne EU-Projekt und ohne LiveKit Inference.
 Neues Modell oder neue Pakete zuerst unter eigenem Agent-Namen (`DINKO_AGENT_NAME`) testen,
 nie gegen den produktiven Agenten.
 
+## Gesprächslage (Hormone)
+
+Dinko nutzt das Paket voice-hormones v0.3.0 (privates Repo `dsactivi-2/voice-hormones`). Das Wheel
+liegt unter `vendor/` und steht in `requirements.txt`; der Docker-Build braucht dafür keinen
+GitHub-Zugang. Profil: `dinko_kampagne/hormones.toml` (auf Basis `recruiting_bs`, freigegeben von
+Denis am 14.12.2026).
+
+- Schalter nur im Code: `DINKO_HORMONES`. **Standard an**; nur `false` schaltet aus. Kein
+  Airtable-Feld, kein Dashboard. Beim Gesprächsstart steht im Log `Hormone: an` bzw. `aus`.
+- Aus ist aus: Mit `DINKO_HORMONES=false` sind Stimm-Prompt, Backend-Prompt und Tools byte-gleich
+  zum Stand ohne Hormone (Test).
+- Ablauf an: Der Stimm-Prompt bekommt den Abschnitt „Situacija u razgovoru“ mit dem Auslöser
+  „Delegate to the backend“ bei einem Lagewechsel; das Backend meldet die Lage mit dem Tool
+  `update_hormones`; bei einem Profilwechsel geht ein kurzer Hinweis per `append_instructions` an
+  GPT-Live. Bei `gpt-live-1` setzt der Code die Auslöser auch im Hormon-Abschnitt in die
+  `<|SpawnThinking|>`-Fassung.
+- Am Gesprächsende stehen die Tags (`hormones:on`, `hormone_profile:…`) im Abschluss des
+  Protokolls und im Log. Der Grund aus dem Tool wird nie gespeichert oder geloggt (Test).
+- Im Betrieb ausschalten: Secret `DINKO_HORMONES=false` setzen und den Agent neu starten.
+- Offen: EU AI Act (zählt die Lage als Emotionserkennung?) ist rechtlich nicht geklärt. Das Profil
+  wertet nur Gesagtes aus, nicht die Stimme („Ne zaključuj o osjećajima na osnovu glasa“).
+
+Vergleichsszenen mit und ohne Modul: [hormone-szenen.md](hormone-szenen.md).
+
 ## Deployment in LiveKit Cloud
 
 Dinko nutzt die Telefonleitung von Lina, läuft also als eigener Agent im Projekt
 `lina-oai`. Secrets des Agents (Namen in `.env.example`): `OPENAI_API_KEY`,
-`AIRTABLE_API_KEY`, `R2_*`, `LANGFUSE_*`, optional `DINKO_VOICE_ID` und `DINKO_VOICE_MODEL`. Ohne `R2_*` gibt es
+`AIRTABLE_API_KEY`, `R2_*`, `LANGFUSE_*`, optional `DINKO_VOICE_ID`, `DINKO_VOICE_MODEL` und `DINKO_HORMONES`. Ohne `R2_*` gibt es
 kein Transkript, ohne `LANGFUSE_*` kein Tracing; der Anruf läuft trotzdem.
 
 Die Anrufbeantworter-Erkennung und die Rauschunterdrückung laufen über LiveKit Cloud.
