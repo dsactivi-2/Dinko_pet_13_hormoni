@@ -32,11 +32,6 @@ from livekit.plugins import silero
 from livekit.plugins.openai.realtime import GPTLiveModel
 from voice_hormones import install as hormone_install
 
-try:  # Standard-Prompt der Anrufbeantworter-Erkennung; ohne ihn bleibt der Standard aktiv.
-    from livekit.agents.voice.amd.classifier import AMD_PROMPT
-except ImportError:
-    AMD_PROMPT = None
-
 # Plugins müssen beim Start im Hauptthread geladen werden, nicht erst im Anruf.
 try:
     from livekit.plugins import ai_coustics
@@ -63,10 +58,13 @@ from dinko_kampagne.tisina import Tisina
 logger = logging.getLogger("dinko.kampagne")
 
 STANDARD_STIMME = "voice_6af797951df481919699d7e887688698"
-# AMD-Gründe, bei denen kein Mensch in der Leitung ist (livekit-agents 1.8: AMD settelt
-# „uncertain“ mit diesen reasons, wenn der Anruf vor dem Audio endet oder der Angerufene
-# während der Erkennung auflegt).
+# AMD-Abschlussgründe, bei denen kein Mensch in der Leitung ist (livekit-agents 1.9,
+# ``AMDReason``): der Anruf endet vor dem Audio, oder die angerufene Person legt während der
+# Erkennung auf. Ungated AMD meldet dann die Kategorie „uncertain“.
 LEERER_ANRUF = frozenset({"participant_missing", "participant_disconnected"})
+# Maschinen, bei denen sofort aufgelegt wird. Ein IVR-Menü kann Dinko nicht bedienen
+# (ohne Gating gibt AMD kein DTMF-Tool).
+AUFLEGEN_BEI = frozenset({"machine-unavailable", "machine-ivr"})
 
 
 def _record_id(ctx: JobContext) -> str | None:
@@ -92,18 +90,17 @@ def _sekunden(name: str, standard: float) -> float:
 
 
 def _amd_optionen() -> dict:
-    """Erkennung mit bosnischen Beispielen und kürzerer Wartezeit auf das erste Wort.
+    """Optionen der Anrufbeantworter-Erkennung (livekit-agents 1.9, nur Klassifizierung).
 
-    DINKO_AMD_PROMPT=0 nimmt den LiveKit-Standard-Prompt. DINKO_AMD_NO_SPEECH_S ist die Zeit
-    nach dem Abheben, nach der die Erkennung ohne ein Wort der Person aufgibt
-    (``no_speech_timeout``); LiveKit-Standard sind zehn Sekunden. Danach sagt Dinko „Halo?“.
+    DINKO_AMD_NO_SPEECH_S ist die Zeit ohne ein Wort der Person, nach der die Erkennung
+    aufgibt (``idle_timeout``, LiveKit-Standard zehn Sekunden). Danach sagt Dinko „Halo?“.
+    Leer oder ungültig = 5 Sekunden (Standard dieses Projekts), 0 = LiveKit-Standard. Der Klassifizierer-Prompt ist ab 1.9 fest eingebaut;
+    DINKO_AMD_PROMPT und der bosnische Zusatz entfallen.
     """
     opts: dict = {}
-    if AMD_PROMPT is not None and os.getenv("DINKO_AMD_PROMPT", "1") == "1":
-        opts["prompt"] = AMD_PROMPT + "\n\n" + prompts.AMD_DODATAK
     no_speech = _sekunden("DINKO_AMD_NO_SPEECH_S", 5.0)
     if no_speech > 0:
-        opts["no_speech_threshold"] = no_speech
+        opts["idle_timeout"] = no_speech
     return opts
 
 
@@ -363,12 +360,14 @@ async def entrypoint(ctx: JobContext) -> None:
             # Der Standard-STT von AMD ist in der EU-Region nicht verfügbar (Erfahrung aus
             # dem Lina-Projekt); Nova-3 hat einen EU-Endpunkt und Bosnisch.
             stt=os.getenv("DINKO_AMD_STT", "deepgram/nova-3:bs"),
-            ivr_detection=False,
-            **({"detection_options": amd_optionen} if (amd_optionen := _amd_optionen()) else {}),
+            # GPT-Live erkennt Sprecherwechsel selbst (server-side turn detection); dann
+            # verlangt AMD ab 1.9 gate_replies=False: nur einordnen, Antworten nicht halten.
+            gate_replies=False,
+            **_amd_optionen(),
         ) as detector:
             amd = await detector.execute()
         stanje.amd = str(getattr(amd.category, "value", amd.category))
-        amd_grund = str(getattr(amd, "reason", "") or "")
+        amd_grund = str(getattr(amd.reason, "value", amd.reason) or "")
         logger.info("AMD category=%s reason=%s", stanje.amd, amd_grund)
     except Exception:
         logger.exception("AMD fehlgeschlagen – weiter wie Mensch")
@@ -383,6 +382,13 @@ async def entrypoint(ctx: JobContext) -> None:
         ctx.shutdown(reason=f"no participant: {amd_grund}")
         return
 
+    if stanje.amd in AUFLEGEN_BEI or stanje.amd == "machine-vm":
+        # Ohne Gating kann die Stimme schon angefangen haben; sie hört jetzt auf.
+        try:
+            await session.interrupt(force=True)
+        except Exception:
+            logger.exception("Unterbrechen nach Maschinen-Erkennung fehlgeschlagen")
+
     if stanje.amd == "machine-vm":
         try:
             handle = session.generate_reply(instructions=prompts.GOVORNA_POSTA)
@@ -391,8 +397,8 @@ async def entrypoint(ctx: JobContext) -> None:
             logger.exception("Nachricht auf der Mailbox fehlgeschlagen")
         ctx.shutdown(reason="voicemail")
         return
-    if stanje.amd == "machine-unavailable":
-        ctx.shutdown(reason="mailbox unavailable")
+    if stanje.amd in AUFLEGEN_BEI:
+        ctx.shutdown(reason=stanje.amd)
         return
 
     # Ab jetzt gilt die Stille-Behandlung. War es während der Erkennung schon still, steht
@@ -406,7 +412,7 @@ async def entrypoint(ctx: JobContext) -> None:
     # Abgenommen, aber still: nach DINKO_AMD_NO_SPEECH_S ohne ein Wort fragt Dinko kurz
     # „Halo?“ und wartet. Die Vorstellung folgt erst auf eine Antwort (Regeln in POČETAK);
     # bleibt es still, übernimmt die Stille-Behandlung (nachfragen, dann auflegen).
-    if stanje.amd == "uncertain" and amd_grund == "no_speech_timeout":
+    if stanje.amd == "uncertain" and amd_grund == "idle_timeout":
         logger.info("Abgenommen, aber still – Dinko fragt „Halo?“")
         try:
             session.generate_reply(instructions=prompts.POZDRAV_TISINA)
@@ -418,6 +424,8 @@ async def entrypoint(ctx: JobContext) -> None:
         warten = float(os.getenv("DINKO_GREETING_FALLBACK_S", "4"))
     except ValueError:
         warten = 4.0
+    # Nach „Halo?“ (oder jeder anderen Antwort) ist dinko_govorio schon True: generate_reply
+    # löst „speech_created“ sofort aus, die Ersatz-Begrüßung entfällt dann.
     if warten > 0:
         await asyncio.sleep(warten)
         if not stanje.dinko_govorio:

@@ -342,9 +342,6 @@ class Gespraechsanfang(unittest.TestCase):
         ):
             self.assertIn(titel, prompts.VOICE)
 
-    def test_erkennung_kennt_kurze_bosnische_meldungen(self):
-        for wort in ('"Halo"', '"Molim?"', '"Ona,"', "Output: human", "machine-vm"):
-            self.assertIn(wort, prompts.AMD_DODATAK)
 
     def test_nachfrage_bei_stille_ohne_neue_vorstellung(self):
         self.assertIn("jesi li tu", prompts.PROVJERA_TISINE)
@@ -492,39 +489,39 @@ class LiveKit(unittest.TestCase):
 
     def test_leerer_anruf_gruende_existieren_in_der_livekit_version(self):
         """Die Gründe, bei denen sofort aufgelegt wird, muss das SDK so benennen."""
-        import inspect
-
-        from livekit.agents.voice.amd import detector
-        from livekit.agents.voice.amd.classifier import AMDPredictionEvent
+        from livekit.agents import AMDCategory, AMDReason
 
         import dinko_kampagne_livekit as einstieg
 
-        quelle = inspect.getsource(detector)
+        gruende = {r.value for r in AMDReason}
         for grund in einstieg.LEERER_ANRUF:
-            self.assertIn(f'reason="{grund}"', quelle, grund)
-        self.assertIn("reason", AMDPredictionEvent.model_fields)
+            self.assertIn(grund, gruende)
+        self.assertIn("idle_timeout", gruende)
+        kategorien = {k.value for k in AMDCategory}
+        for kategorie in (*einstieg.AUFLEGEN_BEI, "machine-vm", "uncertain"):
+            self.assertIn(kategorie, kategorien)
         # Schweigen nach dem Abheben ist kein leerer Anruf: dort begrüßt der Code weiterhin.
-        self.assertNotIn("no_speech_timeout", einstieg.LEERER_ANRUF)
+        self.assertNotIn("idle_timeout", einstieg.LEERER_ANRUF)
 
     def test_erkennung_wartet_kuerzer_auf_das_erste_wort(self):
+        import inspect
         import os
         from unittest import mock
 
-        from livekit.agents.voice.amd.classifier import NO_SPEECH_THRESHOLD
-        from livekit.agents.voice.amd.detector import DetectionOptions
+        from livekit.agents import AMD
 
         import dinko_kampagne_livekit as einstieg
 
-        self.assertIn("no_speech_threshold", DetectionOptions.__annotations__)
-        opts = einstieg._amd_optionen()
-        self.assertEqual(opts["no_speech_threshold"], 5.0)
-        self.assertLess(opts["no_speech_threshold"], NO_SPEECH_THRESHOLD)
-        with mock.patch.dict(os.environ, {"DINKO_AMD_PROMPT": "0", "DINKO_AMD_NO_SPEECH_S": "3"}):
+        standard = inspect.signature(AMD.__init__).parameters["idle_timeout"].default
+        with mock.patch.dict(os.environ, {}, clear=False):
+            os.environ.pop("DINKO_AMD_NO_SPEECH_S", None)
             opts = einstieg._amd_optionen()
-        self.assertNotIn("prompt", opts)
-        self.assertEqual(opts["no_speech_threshold"], 3.0)
+        self.assertEqual(opts, {"idle_timeout": 5.0})
+        self.assertLess(opts["idle_timeout"], standard)
+        with mock.patch.dict(os.environ, {"DINKO_AMD_NO_SPEECH_S": "3"}):
+            self.assertEqual(einstieg._amd_optionen(), {"idle_timeout": 3.0})
         with mock.patch.dict(os.environ, {"DINKO_AMD_NO_SPEECH_S": "0"}):
-            self.assertNotIn("no_speech_threshold", einstieg._amd_optionen())
+            self.assertEqual(einstieg._amd_optionen(), {})
 
     def test_halo_nach_stille_stellt_sich_nicht_vor(self):
         self.assertIn("„Halo?“", prompts.POZDRAV_TISINA)
@@ -534,15 +531,14 @@ class LiveKit(unittest.TestCase):
         import inspect
 
         from livekit.agents import AMD, AgentSession
-        from livekit.agents.voice.amd.detector import DetectionOptions
 
         import dinko_kampagne_livekit as einstieg
 
-        opts = einstieg._amd_optionen()
-        self.assertIn("Classify the call greeting", opts["prompt"])
-        self.assertTrue(opts["prompt"].endswith(prompts.AMD_DODATAK))
-        self.assertIn("prompt", DetectionOptions.__annotations__)
-        self.assertIn("detection_options", inspect.signature(AMD.__init__).parameters)
+        parameter = inspect.signature(AMD.__init__).parameters
+        self.assertIn("gate_replies", parameter)
+        for name in einstieg._amd_optionen():
+            self.assertIn(name, parameter)
+        self.assertNotIn("detection_options", parameter)
         self.assertIn("user_away_timeout", inspect.signature(AgentSession.__init__).parameters)
         self.assertTrue(hasattr(AgentSession, "reset_away_timer"))
         self.assertTrue(hasattr(AgentSession, "user_state"))
