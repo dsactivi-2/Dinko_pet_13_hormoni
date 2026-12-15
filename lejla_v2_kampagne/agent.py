@@ -105,6 +105,10 @@ class DinkoKampagne(Agent):
                 zeljeni_dan=zeljeni_dan,
                 zeljeni_sat=zeljeni_sat,
             )
+            if otvoreno:
+                # Gespräch geht weiter: geplantes Auflegen schon vor dem Schreiben abbrechen,
+                # damit es nicht während des Airtable-Aufrufs auslöst.
+                self._otkazi_prekid()
             await self._store.azuriraj(stanje.record_id, polja)
         except Exception:
             logger.exception("record_outcome nije uspio (record %s)", stanje.record_id)
