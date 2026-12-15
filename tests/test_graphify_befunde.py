@@ -85,6 +85,10 @@ class Kontekst(unittest.TestCase):
                     {F.IME: "Ana Maria", F.IME_PREZIME: "Ana Maria Marić"}, datetime(2026, 11, 16, 10, tzinfo=TZ)
                 )
                 self.assertEqual(mehrteilig["candidate"]["last_name"], "Marić")
+                kvacice = prompts.kontekst(
+                    {F.IME: "Semsa", F.IME_PREZIME: "Šemsa Hodžić"}, datetime(2026, 11, 16, 10, tzinfo=TZ)
+                )
+                self.assertEqual(kvacice["candidate"]["last_name"], "Hodžić")
                 self.assertEqual(fremd["candidate"]["last_name"], "")
 
 

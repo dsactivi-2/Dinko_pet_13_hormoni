@@ -155,6 +155,14 @@ GOVORNA_POSTA = (
 )
 
 
+def _bez_kvacica(rijec: str) -> str:
+    """Vergleichsform eines Namens: ohne Groß-/Kleinschreibung und ohne Akzente (Šemsa = Semsa)."""
+    import unicodedata
+
+    zerlegt = unicodedata.normalize("NFKD", rijec.casefold().replace("đ", "dj"))
+    return "".join(z for z in zerlegt if not unicodedata.combining(z))
+
+
 def kontekst(polja: dict[str, Any], now: datetime) -> dict[str, Any]:
     """Kontext für genau einen Anruf. Enthält weder Telefonnummer noch Record-ID."""
     ime = str(polja.get(F.IME) or "").strip()
@@ -164,8 +172,10 @@ def kontekst(polja: dict[str, Any], now: datetime) -> dict[str, Any]:
         ime = dijelovi[0] if dijelovi else ""
     # Nachname aus dem vollen Namen nur, wenn dieser mit dem Vornamen beginnt
     # (auch bei mehrteiligem Vornamen wie „Ana Maria“).
-    ime_dijelovi = ime.casefold().split()
-    if not prezime and ime_dijelovi and [d.casefold() for d in dijelovi[: len(ime_dijelovi)]] == ime_dijelovi:
+    ime_dijelovi = [_bez_kvacica(d) for d in ime.split()]
+    if not prezime and ime_dijelovi and [
+        _bez_kvacica(d) for d in dijelovi[: len(ime_dijelovi)]
+    ] == ime_dijelovi:
         prezime = " ".join(dijelovi[len(ime_dijelovi) :])
     vozacka = str(polja.get(F.VOZACKA) or "").strip().lower()
     kategorije = str(polja.get(F.VOZACKE_KATEGORIJE) or "").strip()
