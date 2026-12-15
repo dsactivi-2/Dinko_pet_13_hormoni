@@ -78,6 +78,10 @@ class Kontekst(unittest.TestCase):
                 )
                 self.assertEqual(ctx["candidate"]["first_name"], "Amir")
                 self.assertEqual(ctx["candidate"]["last_name"], "Hodžić")
+                fremd = prompts.kontekst(
+                    {F.IME: "Amir", F.IME_PREZIME: "Selma Begić"}, datetime(2026, 11, 16, 10, tzinfo=TZ)
+                )
+                self.assertEqual(fremd["candidate"]["last_name"], "")
 
 
 class Ishod(unittest.TestCase):
@@ -158,6 +162,46 @@ class Auflegen(unittest.TestCase):
                         await agent.record_outcome(ctx, ishod="zainteresovan_moze")
                         self.assertIsNotNone(agent._prekid)
                         # Wunschzeit außerhalb der Anrufzeiten: Ergebnis bleibt offen, weiterreden
+                        await agent.record_outcome(
+                            ctx, ishod="zainteresovan_moze", zeljeni_dan="sutra", zeljeni_sat="23:00"
+                        )
+                        await asyncio.sleep(0.1)
+                    return beendet
+
+                self.assertEqual(asyncio.run(lauf()), [])
+
+    def test_auflegen_loest_waehrend_des_schreibens_nicht_aus(self):
+        if importlib.util.find_spec("livekit.agents") is None:
+            self.skipTest("livekit-agents nicht installiert")
+        from unittest import mock
+
+        for paket in PAKETE:
+            with self.subTest(paket=paket):
+                agent_mod = _modul(paket, "agent")
+                ishod = _modul(paket, "ishod")
+                config = _modul(paket, "config")
+                FakeStore = _modul(paket, "airtable").FakeStore
+
+                class LangsamerStore(FakeStore):
+                    langsam = False
+
+                    async def azuriraj(self, record_id, fields):
+                        if self.langsam:
+                            await asyncio.sleep(0.1)  # länger als die Restzeit bis zum Auflegen
+                        await super().azuriraj(record_id, fields)
+
+                async def lauf():
+                    store = LangsamerStore()
+                    agent = agent_mod.DinkoKampagne(instructions="x", stanje=ishod.Stanje(REC), store=store)
+                    beendet: list[bool] = []
+                    ctx = types.SimpleNamespace(
+                        session=types.SimpleNamespace(shutdown=lambda drain=True: beendet.append(True))
+                    )
+                    jetzt = datetime(2026, 11, 16, 10, tzinfo=config.TZ)
+                    with mock.patch.object(agent_mod.zeit, "sada", return_value=jetzt), \
+                         mock.patch.object(agent_mod, "PREKID_POSLIJE_ISHODA", 0.05):
+                        await agent.record_outcome(ctx, ishod="zainteresovan_moze")
+                        store.langsam = True
                         await agent.record_outcome(
                             ctx, ishod="zainteresovan_moze", zeljeni_dan="sutra", zeljeni_sat="23:00"
                         )
