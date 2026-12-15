@@ -174,6 +174,44 @@ Deploy in LiveKit Cloud: `lk agent deploy` baut aus dem Arbeitsordner mit dessen
 (LiveKit-Doku „Deploy agents“, abgerufen 14.12.2026). Das `Dockerfile` im Repo startet Dinko;
 für Lejla ist der Deploy-Weg noch offen.
 
+### Lejla V2
+
+Lejla V2 ist eine weitere Kopie, damit Lejla selbst unverändert bleibt: `lejla_v2_kampagne/` und
+`lejla_v2_kampagne_livekit.py`, Agent-Name `lejla-v2-kampagne`, Hormon-Profil `lejla_v2_kampagne`
+(Werte, Regeln und Hinweise wie bei Lejla). Unterschiede zu Lejla (Stand 15.12.2026, Wunsch von
+Denis: keine einzige Anweisung auf Englisch oder Deutsch):
+
+- Akzent-Absatz im Abschnitt JEZIK neu: positiv beschrieben (Melodie, kurzes gerolltes `r`,
+  Betonung am Wortanfang, Beispielwörter), ohne das Wort „engleski“.
+- Alle Überschriften und Auslöser auf Bosnisch, auch die der Delegation:
+  `Signali slušanja:`, `Prekidanje:`, `Prosljeđivanje:`, `Alati pozadinskog modela:`,
+  `Proslijedi pozadinskom modelu kada:`, `Ne prosljeđuj kada:`. „Backend“ heißt „pozadinski model“.
+- Werkzeuge: `zabiljezi_ishod` (statt `record_outcome`), `zavrsi_poziv` (statt LiveKits `end_call`,
+  gleiches Verhalten, bosnische Beschreibung, Klasse `ZavrsiPoziv`), `javi_situaciju`
+  (statt `update_hormones`).
+- Kontext heißt `PODACI_POZIVA`, alle Schlüssel bosnisch (`kandidat`, `ponuda`, `pitanja_o_uslovima` …).
+- Hormon-Profil: Situationen, Stärken (`slabo`, `srednje`, `jako`), Antwort des Werkzeugs und
+  Beschreibungen auf Bosnisch.
+- LiveKit stellt jeder Anweisung an GPT-Live einen englischen Satz voran; V2 ersetzt ihn beim Start
+  (interne Konstanten in `livekit/agents/llm/_realtime/gpt_live.py`, livekit-agents 1.9.2).
+
+Weicht bewusst vom Leitfaden `skills/gpt-live-prompting-guide` ab, der die Auslöser englisch
+verlangt. Ob GPT-Live mit bosnischen Auslösern zuverlässig delegiert (Ergebnis in Airtable,
+Auflegen), zeigt nur der Test. Englisch bleiben nur Dinge, die das Modell nicht als Text liest:
+die Parameternamen `situation`, `intensity`, `reason` im Schema von `javi_situaciju` (fest im Paket
+voice-hormones) und die internen Profilnamen der Hormone. Lejlas Prompts bleiben byte-gleich
+(Test `test_lejla_bleibt_unveraendert` in `tests/test_lejla_v2.py`).
+
+Lokaler Test im Ordner mit `.env.lejla` (Agent-Name überschreiben, weil `.env.lejla`
+`DINKO_AGENT_NAME=lejla-kampagne` setzt):
+
+```zsh
+source .venv/bin/activate
+set -a; source .env.lejla; set +a
+export DINKO_AGENT_NAME=lejla-v2-kampagne
+lk agent dev lejla_v2_kampagne_livekit.py
+```
+
 ## Repository und Prüfungen
 
 Haupt-Repo ist seit 14.12.2026 das private `dsactivi-2/Dinko_pet_13_hormoni`. Das frühere
