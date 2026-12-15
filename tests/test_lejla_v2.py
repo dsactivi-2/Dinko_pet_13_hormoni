@@ -190,10 +190,10 @@ class Prompts(unittest.TestCase):
     UEBERSCHRIFTEN = (
         "Signali slušanja:",
         "Prekidanje:",
-        "Delegation policy:",
-        "Backend tools:",
-        "Delegate to the backend when:",
-        "Do not delegate when:",
+        "Prosljeđivanje:",
+        "Alati pozadinskog modela:",
+        "Proslijedi pozadinskom modelu kada:",
+        "Ne prosljeđuj kada:",
     )
 
     def test_pflichtueberschriften_genau_einmal_und_in_reihenfolge(self):
@@ -208,12 +208,12 @@ class Prompts(unittest.TestCase):
         neu = prompts.voice_fuer_modell("gpt-live-1.1")
         self.assertEqual(neu, prompts.VOICE)
         self.assertNotIn("SpawnThinking", neu)
-        self.assertEqual(neu.count("Delegate to the backend"), 2)
-        self.assertEqual(neu.count("Do not delegate"), 1)
+        self.assertEqual(neu.count("Proslijedi pozadinskom modelu"), 2)
+        self.assertEqual(neu.count("Ne prosljeđuj"), 1)
 
         alt = prompts.voice_fuer_modell("gpt-live-1")
-        self.assertNotIn("Delegate to the backend", alt)
-        self.assertNotIn("Do not delegate", alt)
+        self.assertNotIn("Proslijedi pozadinskom modelu", alt)
+        self.assertNotIn("Ne prosljeđuj", alt)
         for u in ("Generate <|SpawnThinking|> when:", "Do not generate <|SpawnThinking|> when:"):
             self.assertEqual(alt.count("\n" + u + "\n"), 1, u)
         self.assertIn("Generate <|SpawnThinking|> prije nego što kažeš", alt)
@@ -234,7 +234,7 @@ class Prompts(unittest.TestCase):
         self.assertIn("rođena Sarajka", texte[0])
         self.assertIn("Glas r izgovaraš kratko i treperavo", texte[0])
         self.assertNotIn("engleskog", texte[0])
-        self.assertNotIn("policy", texte[0].split("Delegation policy:")[0])
+        self.assertNotIn("policy", texte[0].split("Prosljeđivanje:")[0])
         self.assertIn("Lejla", prompts.POZDRAV_REZERVA)
         self.assertIn("zvala", prompts.GOVORNA_POSTA)
 
@@ -262,20 +262,47 @@ class Prompts(unittest.TestCase):
             "61d34406e6fe772bde452d7dc38a4daefaa787f69effdcf3bff2788384dc0fb8",
         )
         self.assertNotEqual(lejla.VOICE, prompts.VOICE)
-        self.assertEqual(lejla.BACKEND, prompts.BACKEND)
+        self.assertNotEqual(lejla.BACKEND, prompts.BACKEND)
+
+    def test_keine_englischen_oder_deutschen_anweisungen(self):
+        """Lejla V2: alles, was das Modell liest, ist Bosnisch (Denis, 15.12.2026)."""
+        import lejla_v2_kampagne_livekit as einstieg
+        from lejla_v2_kampagne.agent import OPIS_ZAVRSI_POZIV
+
+        ctx = prompts.kontekst({F.IME: "Amir"}, am(16))
+        kit = einstieg._hormone_kit("gpt-live-1.1")
+        texte = [
+            einstieg._voice_instructions(ctx, "gpt-live-1.1", kit),
+            einstieg._responses_options(ctx, kit)["instructions"],
+            prompts.POZDRAV_REZERVA, prompts.POZDRAV_TISINA, prompts.PROVJERA_TISINE,
+            prompts.GOVORNA_POSTA, OPIS_ZAVRSI_POZIV, *einstieg.LIVEKIT_UVODI.values(),
+        ]
+        verboten = ("Delegate", "delegate", "backend", "Backend", "policy", "tools", "candidate",
+                    "campaign", "CONTEXT", "update_hormones", "record_outcome", "end_call",
+                    "niedrig", "mittel", "hoch", "nichts", "Lage", "when:", "the ")
+        for t in texte:
+            for w in verboten:
+                self.assertNotIn(w, t)
+
+    def test_livekit_uvodi_na_bosanskom(self):
+        import lejla_v2_kampagne_livekit as einstieg
+        from livekit.agents.llm._realtime import gpt_live
+
+        self.assertTrue(einstieg._uvodi_na_bosanskom())
+        self.assertTrue(gpt_live._ASK_INSTRUCTED.startswith("Odmah slijedi uputu"))
 
     def test_voice_instructions_standard_ist_1_1(self):
         ctx = prompts.kontekst({F.IME: "Amir"}, am(16))
         self.assertEqual(
             prompts.voice_instructions(ctx), prompts.voice_instructions(ctx, "gpt-live-1.1")
         )
-        self.assertIn("Delegate to the backend when:", prompts.voice_instructions(ctx))
+        self.assertIn("Proslijedi pozadinskom modelu kada:", prompts.voice_instructions(ctx))
         self.assertIn("Generate <|SpawnThinking|> when:", prompts.voice_instructions(ctx, "gpt-live-1"))
 
     def test_backend_nennt_die_tools(self):
-        self.assertIn("record_outcome", prompts.BACKEND)
-        self.assertIn("end_call", prompts.BACKEND)
-        self.assertNotIn("record_outcome", prompts.VOICE)
+        self.assertIn("zabiljezi_ishod", prompts.BACKEND)
+        self.assertIn("zavrsi_poziv", prompts.BACKEND)
+        self.assertNotIn("zabiljezi_ishod", prompts.VOICE)
 
     def test_kontext_ohne_telefon_und_record_id(self):
         polja = {
@@ -287,27 +314,27 @@ class Prompts(unittest.TestCase):
         ctx = prompts.kontekst(polja, am(16, 10, 15))
         text = json.dumps(ctx, ensure_ascii=False)
         self.assertNotIn("+387", text)
-        self.assertNotIn("rec", ctx["candidate"])
-        self.assertEqual(ctx["candidate"]["first_name"], "Amir")
+        self.assertNotIn("rec", ctx["kandidat"])
+        self.assertEqual(ctx["kandidat"]["ime"], "Amir")
         # Die Ausbildung bleibt in Airtable und geht nicht ins Modell.
-        self.assertNotIn("qualification", ctx["candidate"])
+        self.assertNotIn("qualification", ctx["kandidat"])
         self.assertNotIn("Vozač", text)
-        self.assertNotIn("profession", ctx["candidate"])
-        self.assertEqual(ctx["as_of"], "2026-11-16T10:15+01:00")
-        self.assertFalse(ctx["campaign"]["casting_passed"])
-        self.assertTrue(ctx["campaign"]["casting_phrase"].startswith("prekosutra"))
-        self.assertEqual(ctx["call_questions"], [*PITANJA, PITANJE_VOZACKA])
+        self.assertNotIn("profession", ctx["kandidat"])
+        self.assertEqual(ctx["vrijeme"], "2026-11-16T10:15+01:00")
+        self.assertFalse(ctx["ponuda"]["casting_prosao"])
+        self.assertTrue(ctx["ponuda"]["termin_castinga"].startswith("prekosutra"))
+        self.assertEqual(ctx["pitanja_o_uslovima"], [*PITANJA, PITANJE_VOZACKA])
 
     def test_fuehrerschein_bekannt_wird_nicht_gefragt(self):
         ctx = prompts.kontekst({F.IME: "Amir", F.VOZACKA: "Da", F.VOZACKE_KATEGORIJE: "B,C"}, am(16))
-        self.assertEqual(ctx["candidate"]["driving_licence"], "ima, kategorije B,C")
-        self.assertEqual(ctx["call_questions"], list(PITANJA))
+        self.assertEqual(ctx["kandidat"]["vozacka_dozvola"], "ima, kategorije B,C")
+        self.assertEqual(ctx["pitanja_o_uslovima"], list(PITANJA))
         ctx = prompts.kontekst({F.IME: "Amir", F.VOZACKA: "Ne"}, am(16))
-        self.assertEqual(ctx["candidate"]["driving_licence"], "nema")
-        self.assertNotIn(PITANJE_VOZACKA, ctx["call_questions"])
+        self.assertEqual(ctx["kandidat"]["vozacka_dozvola"], "nema")
+        self.assertNotIn(PITANJE_VOZACKA, ctx["pitanja_o_uslovima"])
         # „Da“ ohne Kategorien: Kategorien fehlen, also fragen.
         ctx = prompts.kontekst({F.IME: "Amir", F.VOZACKA: "Da"}, am(16))
-        self.assertIn(PITANJE_VOZACKA, ctx["call_questions"])
+        self.assertIn(PITANJE_VOZACKA, ctx["pitanja_o_uslovima"])
 
     def test_dinko_spricht_nicht_ueber_ausbildung_oder_beruf(self):
         self.assertNotIn("candidate.qualification", prompts.VOICE)
@@ -317,13 +344,13 @@ class Prompts(unittest.TestCase):
 
     def test_vorname_aus_vollem_namen(self):
         ctx = prompts.kontekst({F.IME_PREZIME: "Amir Test Primjer"}, am(16))
-        self.assertEqual(ctx["candidate"]["first_name"], "Amir")
-        self.assertEqual(ctx["candidate"]["last_name"], "Test Primjer")
+        self.assertEqual(ctx["kandidat"]["ime"], "Amir")
+        self.assertEqual(ctx["kandidat"]["prezime"], "Test Primjer")
 
     def test_nach_dem_casting(self):
         ctx = prompts.kontekst({F.IME: "Amir"}, am(19))
-        self.assertTrue(ctx["campaign"]["casting_passed"])
-        self.assertEqual(ctx["campaign"]["callback_deadline_phrase"], "")
+        self.assertTrue(ctx["ponuda"]["casting_prosao"])
+        self.assertEqual(ctx["ponuda"]["rok_za_poziv"], "")
 
     def test_zahlen_ausgeschrieben(self):
         for schluessel, text in CAMPAIGN.items():
@@ -334,8 +361,8 @@ class Prompts(unittest.TestCase):
     def test_kontext_haengt_an_beiden_prompts(self):
         ctx = prompts.kontekst({F.IME: "Amir"}, am(16))
         for text in (prompts.voice_instructions(ctx), prompts.backend_instructions(ctx)):
-            self.assertIn("DINKO_CONTEXT — podaci za ovaj poziv", text)
-            self.assertIn('"first_name": "Amir"', text)
+            self.assertIn("PODACI_POZIVA — podaci za ovaj poziv", text)
+            self.assertIn('"ime": "Amir"', text)
 
 
 class Airtable(unittest.TestCase):
@@ -371,10 +398,10 @@ class Gespraechsanfang(unittest.TestCase):
         for titel in (
             "Signali slušanja:",
             "Prekidanje:",
-            "Delegation policy:",
-            "Backend tools:",
-            "Delegate to the backend when:",
-            "Do not delegate when:",
+            "Prosljeđivanje:",
+            "Alati pozadinskog modela:",
+            "Proslijedi pozadinskom modelu kada:",
+            "Ne prosljeđuj kada:",
         ):
             self.assertIn(titel, prompts.VOICE)
 
@@ -475,21 +502,19 @@ class Stille(unittest.TestCase):
 @unittest.skipUnless(importlib.util.find_spec("livekit"), "LiveKit nicht installiert")
 class LiveKit(unittest.TestCase):
     def test_agent_hat_die_tools(self):
-        from livekit.agents.beta import EndCallTool
-
-        from lejla_v2_kampagne.agent import DinkoKampagne
+        from lejla_v2_kampagne.agent import DinkoKampagne, ZavrsiPoziv
 
         agent = DinkoKampagne(
             instructions="x",
             stanje=Stanje(REC),
             store=FakeStore(),
-            tools=[EndCallTool(end_instructions=None, ignore_on_enter=True)],
+            tools=[ZavrsiPoziv(end_instructions=None, ignore_on_enter=True)],
         )
         namen = set()
         for tool in agent.tools:
             namen.add(getattr(tool, "id", None))
             namen.update(getattr(t, "id", None) for t in getattr(tool, "tools", None) or [])
-        self.assertLessEqual({"record_outcome", "end_call"}, namen)
+        self.assertLessEqual({"zabiljezi_ishod", "zavrsi_poziv"}, namen)
 
     def test_einstieg_importierbar(self):
         import lejla_v2_kampagne_livekit as einstieg
@@ -626,24 +651,24 @@ class Hormone(unittest.TestCase):
 
         p = HormoneProfile.load(HORMONE_PROFIL)
         self.assertEqual(p.name, "lejla_v2_kampagne")
-        self.assertIn("Delegate to the backend", p.voice_section)
+        self.assertIn("proslijedi pozadinskom modelu", p.voice_section)
 
     def test_an_tool_und_abschnitte(self):
         einstieg, kit = self._kit()
         self.assertTrue(kit.enabled)
-        self.assertIn("update_hormones", [t.id for t in kit.tools])
+        self.assertIn("javi_situaciju", [t.id for t in kit.tools])
         stimme = einstieg._voice_instructions(self.ctx, "gpt-live-1.1", kit)
         backend = einstieg._responses_options(self.ctx, kit)["instructions"]
         self.assertIn("# Situacija u razgovoru", stimme)
-        self.assertNotIn("update_hormones", stimme)
+        self.assertNotIn("javi_situaciju", stimme)
         self.assertIn("Situacija u razgovoru:", backend)
-        self.assertIn("update_hormones", backend)
+        self.assertIn("javi_situaciju", backend)
         self.assertNotIn("# Situacija u razgovoru", backend)
 
     def test_an_lagewechsel_in_delegation_policy(self):
         einstieg, kit = self._kit()
         stimme = einstieg._voice_instructions(self.ctx, "gpt-live-1.1", kit)
-        liste = stimme.split("Delegate to the backend when:")[1].split("Do not delegate when:")[0]
+        liste = stimme.split("Proslijedi pozadinskom modelu kada:")[1].split("Ne prosljeđuj kada:")[0]
         self.assertIn(prompts.DELEGACIJA_SITUACIJA, liste)
         self.assertEqual(stimme.count(prompts.DELEGACIJA_SITUACIJA), 1)
 
@@ -707,6 +732,6 @@ class Hormone(unittest.TestCase):
         geheim = "Otac preminuo, izmišljeno"
         with self.assertLogs(level=logging.DEBUG) as logs:
             logging.getLogger("voice_hormones").debug("start")
-            asyncio.run(fn(None, "schlechte_nachricht", "mittel", geheim))
+            asyncio.run(fn(None, "teska_vijest", "srednje", geheim))
         self.assertNotIn(geheim, "\n".join(logs.output))
         self.assertIn("hormone_profile:anteilnahme", kit.session_tags())

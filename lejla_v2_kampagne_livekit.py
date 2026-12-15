@@ -27,7 +27,6 @@ from livekit.agents import (
     cli,
     room_io,
 )
-from livekit.agents.beta import EndCallTool
 from livekit.plugins import silero
 from livekit.plugins.openai.realtime import GPTLiveModel
 from voice_hormones import install as hormone_install
@@ -39,7 +38,7 @@ except ImportError:  # ohne das Paket läuft Dinko ohne Rauschunterdrückung
     ai_coustics = None
 
 from lejla_v2_kampagne import prompts, r2, zeit
-from lejla_v2_kampagne.agent import DinkoKampagne
+from lejla_v2_kampagne.agent import DinkoKampagne, ZavrsiPoziv
 from lejla_v2_kampagne.airtable import AirtableStore, gueltige_record_id
 from lejla_v2_kampagne.config import (
     AGENT_NAME,
@@ -56,6 +55,34 @@ from lejla_v2_kampagne.telemetrie import setup_langfuse, umgebung
 from lejla_v2_kampagne.tisina import Tisina
 
 logger = logging.getLogger("lejla_v2.kampagne")
+
+# Lejla V2: LiveKit stellt jeder Anweisung an GPT-Live (generate_reply) einen englischen Satz
+# voran („Immediately follow the instruction below …“). Hier auf Bosnisch ersetzt. Das sind
+# interne Konstanten von LiveKit (livekit-agents 1.9.2, llm/_realtime/gpt_live.py); fehlen sie
+# in einer anderen Version, bleibt LiveKits Text, und der Start läuft trotzdem.
+GOVORI_ODMAH = "Ne čekaj da osoba prva progovori. Nakon toga zastani i slušaj."
+LIVEKIT_UVODI = {
+    "_SPEAK_NOW": GOVORI_ODMAH,
+    "_ASK_INSTRUCTED": f"Odmah slijedi uputu ispod. {GOVORI_ODMAH}",
+    "_ASK_TYPED": f"Odgovori osobi sada, ne ponavljaj šta je rekla. {GOVORI_ODMAH}",
+    "_ASK_BARE": f"Odgovori osobi sada. {GOVORI_ODMAH}",
+}
+
+
+def _uvodi_na_bosanskom() -> bool:
+    try:
+        from livekit.agents.llm._realtime import gpt_live as _gl
+    except ImportError:
+        return False
+    if not all(hasattr(_gl, k) for k in LIVEKIT_UVODI):
+        logger.warning("LiveKit-Uvodi nicht gefunden – englische Einleitung bleibt")
+        return False
+    for k, v in LIVEKIT_UVODI.items():
+        setattr(_gl, k, v)
+    return True
+
+
+_uvodi_na_bosanskom()
 
 STANDARD_STIMME = "nuri"  # eingebaute OpenAI-Stimme (GPT-Live, weiblich); tauschen per DINKO_VOICE_ID
 # AMD-Abschlussgründe, bei denen kein Mensch in der Leitung ist (livekit-agents 1.9,
@@ -334,7 +361,7 @@ async def entrypoint(ctx: JobContext) -> None:
         instructions=_voice_instructions(ctx_daten, voice_model, kit),
         stanje=stanje,
         store=store,
-        tools=[EndCallTool(end_instructions=None, ignore_on_enter=True), *kit.tools],
+        tools=[ZavrsiPoziv(end_instructions=None, ignore_on_enter=True), *kit.tools],
     )
     kit.bind(agent)
     await session.start(agent=agent, room=ctx.room, room_options=_room_options())

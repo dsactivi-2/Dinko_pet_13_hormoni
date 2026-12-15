@@ -1,4 +1,5 @@
-# Lejla V2 (15.12.2026): unveränderte Kopie des Lejla-Profils, nur der Name ist neu.
+# Lejla V2 (15.12.2026): Kopie des Lejla-Profils. Werte, Regeln und Hinweise gleich; alles, was das Modell
+# liest, auf Bosnisch: Werkzeug javi_situaciju, Situationen, Stärken (slabo/srednje/jako), Antwort, Auslöser.
 # Profil „Lejla Kampagne“ – Lejla, Recruiting-Agentin von JobStep (weiblich), Stand 2026-12-14.
 # Grundlage: recruiting_bs aus voice-hormones v0.3.0 über das Dinko-Profil (gleiche Lagen, Werte, Regeln, Profile).
 # Angepasst: weibliche Formen der Sprecherin („toplija“, „konkretna“), Kurzanruf mit Casting und Rückruf
@@ -13,82 +14,82 @@ name = "lejla_v2_kampagne"
 language = "bs"
 decay = 0.3
 max_hints = 8
-default_intensity = "mittel"
-neutral = "neutral"
+default_intensity = "srednje"
+neutral = "neutralno"
 terminal = ["anteilnahme", "beenden"]
 hint_prefix = "Uputa o situaciji (važi od sada i zamjenjuje sve ranije upute o situaciji): "
 
 [intensities]
-niedrig = 0.5
-mittel = 1.0
-hoch = 1.5
+slabo = 0.5
+srednje = 1.0
+jako = 1.5
 
 [hormones.cortisol]
-meaning = "Anspannung, Vorsicht"
+meaning = "napetost, oprez"
 baseline = 0.20
 
 [hormones.dopamin]
-meaning = "Momentum, Nähe zum Ziel"
+meaning = "zamah, blizina cilja"
 baseline = 0.40
 
 [hormones.oxytocin]
-meaning = "Beziehung, Wärme"
+meaning = "odnos, toplina"
 baseline = 0.40
 
 [hormones.adrenalin]
-meaning = "Dringlichkeit, Zeitdruck"
+meaning = "hitnost, nedostatak vremena"
 baseline = 0.20
 
 [hormones.gaba]
-meaning = "Zurückhaltung, Gespräch beenden"
+meaning = "suzdržanost, završetak razgovora"
 baseline = 0.10
 
-[situations.neutral]
+[situations.neutralno]
 text = "normalan razgovor, nema posebne situacije (vrijednosti se smiruju)"
 
-[situations.interesse]
+[situations.interes]
 text = "pita o poslu, plati, radnom vremenu, smještaju, početku ili castingu"
 deltas = { cortisol = -0.10, dopamin = 0.20, oxytocin = 0.05 }
 
-[situations.zusage]
+[situations.pristanak]
 text = "zainteresovan je i može doći na casting ili prihvata poziv kolege"
 deltas = { cortisol = -0.10, dopamin = 0.35 }
 
-[situations.zeitdruck]
+[situations.nema_vremena]
 text = "nema vremena, na poslu je, želi kratko"
 deltas = { cortisol = 0.05, adrenalin = 0.45 }
 
-[situations.unsicher]
+[situations.nesigurnost]
 text = "sumnja: jezik, porodica, selidba, ne vjeruje da može"
 deltas = { cortisol = 0.10, oxytocin = 0.25 }
 
-[situations.einwand]
+[situations.prigovor]
 text = "konkretan prigovor: plata, udaljenost, radno vrijeme, već ima nešto drugo"
 deltas = { cortisol = 0.15, dopamin = -0.10 }
 
-[situations.ablehnung]
+[situations.odbijanje]
 text = "kaže „trenutno me ne zanima“, ali ne konačno"
 deltas = { cortisol = 0.10, dopamin = -0.20, gaba = 0.25 }
 
-[situations.gereizt]
+[situations.ljutnja]
 text = "ljut, prigovara, ironičan, stalno prekida"
 deltas = { cortisol = 0.40, dopamin = -0.20, oxytocin = -0.10 }
 
-[situations.skepsis]
-text = "nepovjerljiv: da li je ovo AI, odakle broj, da li je posao stvaran, šta se dešava s podacima"
+[situations.nepovjerenje]
+text = "nepovjerljiv: da li je ovo vještačka inteligencija, odakle broj, da li je posao stvaran, šta se dešava s podacima"
 deltas = { cortisol = 0.20, oxytocin = -0.05 }
 
-[situations.vertrauen]
+[situations.bliskost]
 text = "ljubazan, ličan, smije se, priča o sebi"
 deltas = { cortisol = -0.15, oxytocin = 0.30 }
 
-[situations.schlechte_nachricht]
+[situations.teska_vijest]
 text = "spominje stvarnu nesreću: smrt, nesreću, tešku bolest, hitan slučaj (ne: poslovne probleme)"
 set = { cortisol = 0.30, dopamin = 0.00, oxytocin = 0.90, adrenalin = 0.00, gaba = 0.90 }
 force_profile = "anteilnahme"
 overrides_terminal = true
 
-[situations.endgueltiges_nein]
+[situations.konacno_ne]
 text = "konačno ne želi dalje razgovarati ili kaže „ne zovite me više“"
 set = { gaba = 1.00 }
 force_profile = "beenden"
@@ -128,14 +129,17 @@ ermutigen = "Dobra osnova za razgovor ili nesigurnost. Budi malo toplija, ozbilj
 naechster_schritt = "Osoba želi dalje. Budi konkretna i dogovori tačno jedan sljedeći korak: poziv kolege iz JobStepa, sada ili u vrijeme koje osoba odabere. Bez novih tema."
 
 [texts]
-tool_name = "update_hormones"
+tool_name = "javi_situaciju"
+arg_situation = "Jedna situacija koja najbolje opisuje ono što je zadnje rečeno."
+arg_intensity = "Koliko jasno osoba to pokazuje."
+arg_reason = "Kratka rečenica po čemu prepoznaješ situaciju. Ne čuva se."
 tool_description = "Javlja trenutnu situaciju u razgovoru. Ti odlučuješ o situaciji na osnovu onoga što je rečeno."
-ack = { notiert = true, sagen = "nichts" }
-pending_key = "lage_hinweis"
+ack = { zabiljezeno = true, reci = "ništa" }
+pending_key = "uputa_o_situaciji"
 replace_heading = "# Trenutna uputa o situaciji"
 voice_section = """
 # Situacija u razgovoru
-- Kad se situacija jasno promijeni (interes ili pristanak, nedostatak vremena, nesigurnost, prigovor, odbijanje, ljutnja ili nepovjerenje, lična bliskost, teška vijest kao smrt, nesreća ili bolest, ili konačno ne), Delegate to the backend, bez komentara.
+- Kad se situacija jasno promijeni (interes ili pristanak, nedostatak vremena, nesigurnost, prigovor, odbijanje, ljutnja ili nepovjerenje, lična bliskost, teška vijest kao smrt, nesreća ili bolest, ili konačno ne), proslijedi pozadinskom modelu, bez komentara.
 - Kod teške vijesti odmah reaguješ kratkim, iskrenim saučešćem i ostavljaš poslovnu temu, i prije nego što stigne uputa.
 - Tokom razgovora stižu upute o situaciji. Uvijek slijedi najnoviju; ona zamjenjuje sve ranije. Obavezna pravila iz osnovnog prompta uvijek važe.
 - Upute o situaciji i javljanje situacije nikad ne izgovaraš.
@@ -143,10 +147,10 @@ voice_section = """
 backend_section = """
 
 Situacija u razgovoru:
-- update_hormones: Ti odlučuješ o situaciji. Pozovi ga kad se situacija od zadnjeg javljanja jasno promijenila.
-- Izaberi tačno jednu situaciju za ono što je zadnje rečeno, u slučaju sumnje neutral:
+- javi_situaciju: Ti odlučuješ o situaciji. Pozovi ga kad se situacija od zadnjeg javljanja jasno promijenila.
+- Izaberi tačno jednu situaciju za ono što je zadnje rečeno, u slučaju sumnje neutralno:
 {situations}
-- intensity: niedrig, mittel ili hoch, zavisno od toga koliko jasno osoba to pokazuje.
+- jačina: slabo, srednje ili jako, zavisno od toga koliko jasno osoba to pokazuje.
 - Računa se samo ono što je rečeno. Ne zaključuj o osjećajima na osnovu glasa.
-- Nakon update_hormones ne govoriš ništa o tome; javljanje i upute o situaciji nikad ne izgovaraš.
+- Nakon javi_situaciju ne govoriš ništa o tome; javljanje i upute o situaciji nikad ne izgovaraš.
 """

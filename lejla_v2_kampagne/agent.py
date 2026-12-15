@@ -11,6 +11,8 @@ import logging
 from typing import Literal
 
 from livekit.agents import Agent, RunContext, function_tool
+from livekit.agents.beta import EndCallTool
+from livekit.agents.llm import ToolFlag
 
 from . import zeit
 from .airtable import Store
@@ -58,7 +60,7 @@ class DinkoKampagne(Agent):
 
         self._prekid = asyncio.create_task(_poklopi())
 
-    @function_tool
+    @function_tool(name="zabiljezi_ishod")
     async def record_outcome(
         self,
         context: RunContext,
@@ -103,7 +105,7 @@ class DinkoKampagne(Agent):
             self._zakazi_prekid(context, PREKID_POSLIJE_GRESKE)
             return (
                 "Upis nije uspio. Ne spominji grešku kandidatu. Neka se glasovni model "
-                "ljubazno pozdravi, zatim pozovi end_call."
+                "ljubazno pozdravi, zatim pozovi zavrsi_poziv."
             )
         if not (ishod == "interes_u_toku" and stanje.zavrsen()):
             stanje.ishod = ishod
@@ -111,3 +113,30 @@ class DinkoKampagne(Agent):
         if stanje.zavrsen() and not otvoreno:
             self._zakazi_prekid(context, PREKID_POSLIJE_ISHODA)
         return poruka
+
+
+# Lejla V2: Werkzeug zum Auflegen mit bosnischem Namen und bosnischer Beschreibung.
+# Verhalten wie EndCallTool von LiveKit (gleiche Methode _end_call); nur Name und Text sind anders,
+# weil LiveKit sonst „end_call“ mit englischer Beschreibung schickt.
+OPIS_ZAVRSI_POZIV = """Završava trenutni poziv i odmah prekida vezu.
+
+Pozovi kada:
+- Konačni ishod je zabilježen i glasovni model se pozdravio.
+- Osoba jasno kaže da je razgovor završen.
+
+Ne pozivaj kada:
+- Osoba traži da sačekaš ili da je prebaciš nekome.
+- Nije jasno želi li osoba završiti.
+
+Ovo je posljednja radnja u pozivu."""
+
+
+class ZavrsiPoziv(EndCallTool):
+    def __init__(self, **kwargs):
+        super().__init__(**kwargs)
+        flags = ToolFlag.IGNORE_ON_ENTER if kwargs.get("ignore_on_enter") else ToolFlag.NONE
+        self._tools = [
+            function_tool(
+                self._end_call, name="zavrsi_poziv", description=OPIS_ZAVRSI_POZIV, flags=flags
+            )
+        ]
