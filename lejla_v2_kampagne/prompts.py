@@ -175,9 +175,11 @@ def kontekst(polja: dict[str, Any], now: datetime) -> dict[str, Any]:
     dijelovi = str(polja.get(F.IME_PREZIME) or "").split()
     if not ime:
         ime = dijelovi[0] if dijelovi else ""
-    # Nachname aus dem vollen Namen nur, wenn dieser zum Vornamen passt.
-    if not prezime and dijelovi and dijelovi[0].casefold() == ime.casefold():
-        prezime = " ".join(dijelovi[1:])
+    # Nachname aus dem vollen Namen nur, wenn dieser mit dem Vornamen beginnt
+    # (auch bei mehrteiligem Vornamen wie „Ana Maria“).
+    ime_dijelovi = ime.casefold().split()
+    if not prezime and ime_dijelovi and [d.casefold() for d in dijelovi[: len(ime_dijelovi)]] == ime_dijelovi:
+        prezime = " ".join(dijelovi[len(ime_dijelovi) :])
     vozacka = str(polja.get(F.VOZACKA) or "").strip().lower()
     kategorije = str(polja.get(F.VOZACKE_KATEGORIJE) or "").strip()
     if kategorije:
