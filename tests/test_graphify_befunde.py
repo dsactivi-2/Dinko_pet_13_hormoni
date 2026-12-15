@@ -81,6 +81,10 @@ class Kontekst(unittest.TestCase):
                 fremd = prompts.kontekst(
                     {F.IME: "Amir", F.IME_PREZIME: "Selma Begić"}, datetime(2026, 11, 16, 10, tzinfo=TZ)
                 )
+                mehrteilig = prompts.kontekst(
+                    {F.IME: "Ana Maria", F.IME_PREZIME: "Ana Maria Marić"}, datetime(2026, 11, 16, 10, tzinfo=TZ)
+                )
+                self.assertEqual(mehrteilig["candidate"]["last_name"], "Marić")
                 self.assertEqual(fremd["candidate"]["last_name"], "")
 
 
@@ -119,6 +123,7 @@ class Langfuse(unittest.TestCase):
                 dialog = _modul(paket, "dialog")
                 span = self._span()
                 dialog.LangfuseDialogProzessor(inhalte=False)._on_end(span)
+                self.assertIn("lk.pii.response.text", span._attributes)  # vom Prozessor neu gebunden
                 self.assertNotIn(self.TELEFON, str(span._attributes))
 
     def test_maskiert_auch_wenn_redaction_pruefung_ausfaellt(self):
@@ -132,6 +137,7 @@ class Langfuse(unittest.TestCase):
                 span = self._span()
                 with mock.patch.object(dialog, "_redaction_aktiv", return_value=True):
                     dialog.LangfuseDialogProzessor(inhalte=True)._on_end(span)
+                self.assertIn("lk.pii.response.text", span._attributes)  # vom Prozessor neu gebunden
                 self.assertNotIn(self.TELEFON, str(span._attributes))
 
 
