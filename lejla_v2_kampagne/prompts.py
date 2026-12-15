@@ -172,10 +172,10 @@ def kontekst(polja: dict[str, Any], now: datetime) -> dict[str, Any]:
     """Kontext für genau einen Anruf. Enthält weder Telefonnummer noch Record-ID."""
     ime = str(polja.get(F.IME) or "").strip()
     prezime = str(polja.get(F.PREZIME) or "").strip()
+    dijelovi = str(polja.get(F.IME_PREZIME) or "").split()
     if not ime:
-        dijelovi = str(polja.get(F.IME_PREZIME) or "").split()
         ime = dijelovi[0] if dijelovi else ""
-        prezime = prezime or " ".join(dijelovi[1:])
+    prezime = prezime or " ".join(dijelovi[1:])
     vozacka = str(polja.get(F.VOZACKA) or "").strip().lower()
     kategorije = str(polja.get(F.VOZACKE_KATEGORIJE) or "").strip()
     if kategorije:

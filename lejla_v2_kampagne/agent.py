@@ -45,6 +45,12 @@ class DinkoKampagne(Agent):
         self._store = store
         self._prekid: asyncio.Task[None] | None = None
 
+    def _otkazi_prekid(self) -> None:
+        """Geplantes Auflegen abbrechen: ein späteres Ergebnis hält das Gespräch offen."""
+        if self._prekid is not None and not self._prekid.done():
+            self._prekid.cancel()
+        self._prekid = None
+
     def _zakazi_prekid(self, context: RunContext, sekunde: float) -> None:
         """Sicherheitsnetz: nach dem Abschied auflegen, auch wenn end_call ausbleibt."""
         if self._prekid is not None and not self._prekid.done():
@@ -112,6 +118,8 @@ class DinkoKampagne(Agent):
         logger.info("record_outcome: %s (record %s)", ishod, stanje.record_id)
         if stanje.zavrsen() and not otvoreno:
             self._zakazi_prekid(context, PREKID_POSLIJE_ISHODA)
+        else:
+            self._otkazi_prekid()
         return poruka
 
 
