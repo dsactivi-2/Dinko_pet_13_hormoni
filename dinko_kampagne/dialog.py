@@ -232,10 +232,11 @@ class LangfuseDialogProzessor(SpanProcessor):
 
     def _on_end(self, span: ReadableSpan) -> None:
         attrs = dict(span.attributes or {})
-        if not self._inhalte or _redaction_aktiv(attrs):
-            return  # keine Inhalte hinzufügen
+        # Maskieren immer, auch ohne Inhalte und bei Redaction: LiveKits eigene Text-Attribute
+        # (z. B. lk.pii.response.text) gehen sonst unmaskiert in den Export.
         neu = {k: _maskiraj_vrijednost(v) for k, v in attrs.items()}
-        p = self.protokoll
+        # Inhalte nur hinzufügen mit LANGFUSE_INHALTE und ohne Projekt-Redaction.
+        p = self.protokoll if self._inhalte and not _redaction_aktiv(attrs) else None
 
         if p is not None and span.name == SPAN_AGENT_TURN:
             ende = (span.end_time or 0) / 1e9
