@@ -20,6 +20,14 @@ PAKETE = ("lejla_v2_kampagne",)
 REC = "recAAAAAAAAAAAAAA"
 
 
+def _vorhanden(modul: str) -> bool:
+    """find_spec für Untermodule wirft, wenn das Elternpaket fehlt; dann gilt „nicht vorhanden“."""
+    try:
+        return importlib.util.find_spec(modul) is not None
+    except ModuleNotFoundError:
+        return False
+
+
 def _modul(paket: str, name: str):
     return importlib.import_module(f"{paket}.{name}")
 
@@ -120,7 +128,7 @@ class Langfuse(unittest.TestCase):
         )
 
     def test_maskiert_auch_ohne_inhalte(self):
-        if importlib.util.find_spec("opentelemetry") is None:
+        if not _vorhanden("opentelemetry"):
             self.skipTest("opentelemetry nicht installiert")
         for paket in PAKETE:
             with self.subTest(paket=paket):
@@ -131,7 +139,7 @@ class Langfuse(unittest.TestCase):
                 self.assertNotIn(self.TELEFON, str(span._attributes))
 
     def test_maskiert_auch_wenn_redaction_pruefung_ausfaellt(self):
-        if importlib.util.find_spec("opentelemetry") is None:
+        if not _vorhanden("opentelemetry"):
             self.skipTest("opentelemetry nicht installiert")
         from unittest import mock
 
@@ -139,7 +147,9 @@ class Langfuse(unittest.TestCase):
             with self.subTest(paket=paket):
                 dialog = _modul(paket, "dialog")
                 span = self._span()
-                with mock.patch.object(dialog, "_redaction_aktiv", return_value=True):
+                # Import der LiveKit-Prüfung schlägt fehl → _redaction_aktiv fällt auf „aktiv“ zurück
+                with mock.patch.dict(sys.modules, {"livekit.agents.telemetry.utils": None}):
+                    self.assertTrue(dialog._redaction_aktiv({}))
                     dialog.LangfuseDialogProzessor(inhalte=True)._on_end(span)
                 self.assertIn("lk.pii.response.text", span._attributes)  # vom Prozessor neu gebunden
                 self.assertNotIn(self.TELEFON, str(span._attributes))
@@ -147,7 +157,7 @@ class Langfuse(unittest.TestCase):
 
 class Auflegen(unittest.TestCase):
     def test_spaeteres_offenes_ergebnis_bricht_geplantes_auflegen_ab(self):
-        if importlib.util.find_spec("livekit.agents") is None:
+        if not _vorhanden("livekit.agents"):
             self.skipTest("livekit-agents nicht installiert")
         from unittest import mock
 
@@ -181,7 +191,7 @@ class Auflegen(unittest.TestCase):
                 self.assertEqual(asyncio.run(lauf()), [])
 
     def test_auflegen_loest_waehrend_des_schreibens_nicht_aus(self):
-        if importlib.util.find_spec("livekit.agents") is None:
+        if not _vorhanden("livekit.agents"):
             self.skipTest("livekit-agents nicht installiert")
         from unittest import mock
 
