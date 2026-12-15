@@ -174,6 +174,31 @@ Deploy in LiveKit Cloud: `lk agent deploy` baut aus dem Arbeitsordner mit dessen
 (LiveKit-Doku „Deploy agents“, abgerufen 14.12.2026). Das `Dockerfile` im Repo startet Dinko;
 für Lejla ist der Deploy-Weg noch offen.
 
+### Lejla V2
+
+Lejla V2 ist eine weitere Kopie, damit Lejla selbst unverändert bleibt: `lejla_v2_kampagne/` und
+`lejla_v2_kampagne_livekit.py`, Agent-Name `lejla-v2-kampagne`, Hormon-Profil `lejla_v2_kampagne`
+(inhaltlich gleich wie Lejla). Unterschiede zu Lejla, nur im Stimm-Prompt (Stand 15.12.2026):
+
+- Akzent-Absatz im Abschnitt JEZIK neu: positiv beschrieben (Melodie, kurzes gerolltes `r`,
+  Betonung am Wortanfang, Beispielwörter), ohne das Wort „engleski“.
+- Überschriften `Backchannel policy:` → `Signali slušanja:` und `Interruption policy:` → `Prekidanje:`.
+  Abweichung vom Leitfaden `skills/gpt-live-prompting-guide`, als Versuch. Die Überschriften und
+  Auslöser der Delegation bleiben englisch.
+
+Backend-Prompt, Werkzeuge, Ablauf und Stimme (`nuri`) sind gleich wie bei Lejla. Lejlas Prompts
+bleiben byte-gleich (Test `test_lejla_bleibt_unveraendert` in `tests/test_lejla_v2.py`).
+
+Lokaler Test im Ordner mit `.env.lejla` (Agent-Name überschreiben, weil `.env.lejla`
+`DINKO_AGENT_NAME=lejla-kampagne` setzt):
+
+```zsh
+source .venv/bin/activate
+set -a; source .env.lejla; set +a
+export DINKO_AGENT_NAME=lejla-v2-kampagne
+lk agent dev lejla_v2_kampagne_livekit.py
+```
+
 ## Repository und Prüfungen
 
 Haupt-Repo ist seit 14.12.2026 das private `dsactivi-2/Dinko_pet_13_hormoni`. Das frühere
