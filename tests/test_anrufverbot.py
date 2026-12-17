@@ -158,9 +158,6 @@ class Tool(unittest.TestCase):
         self.assertEqual(st.ishod, "ne_zovite_vise")
 
 
-if __name__ == "__main__":
-    unittest.main()
-
 
 class NachReview(unittest.TestCase):
     """Befunde aus dem Bot-Review zu PR #17 (Graphify, Cursor Bugbot)."""
@@ -195,3 +192,7 @@ class NachReview(unittest.TestCase):
         nakon_upisa(st, polja)
         self.assertEqual(st.nespremljeno[F.ISHOD], "ne_zovite_vise")
         self.assertEqual(zavrsna_polja(st, None)[F.ISHOD], "ne_zovite_vise")
+
+
+if __name__ == "__main__":
+    unittest.main()
