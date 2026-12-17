@@ -42,13 +42,27 @@ class Govor:
         self.ablauf.append("abschied fertig")
 
 
+class Reden:
+    """Warteschlange: nach Ende einer Rede wird die nächste zur laufenden."""
+
+    def __init__(self, ablauf: list[str], anzahl: int) -> None:
+        self.ablauf = ablauf
+        self._reden = [Govor(ablauf) for _ in range(anzahl)]
+
+    def aktuell(self):
+        for r in self._reden:
+            if not r.done():
+                return r
+        return self._reden[-1]
+
+
 @unittest.skipUnless(LIVEKIT, "LiveKit nicht installiert")
 class Sicherheitsnetz(unittest.TestCase):
     def setUp(self):
         logging.disable(logging.CRITICAL)
         self.addCleanup(logging.disable, logging.NOTSET)
 
-    def _lauf(self, store: FakeStore, ishod: str, govor: Govor | None = None, max_s: float = 1.0):
+    def _lauf(self, store: FakeStore, ishod: str, govor=None, max_s: float = 1.0):
         from dinko_kampagne import agent as agent_modul
 
         ablauf: list[str] = [] if govor is None else govor.ablauf
@@ -56,7 +70,10 @@ class Sicherheitsnetz(unittest.TestCase):
             instructions="x", stanje=Stanje(REC, kandidat_govorio=True), store=store
         )
         context = mock.MagicMock()
-        context.session.current_speech = govor
+        if isinstance(govor, Reden):
+            type(context.session).current_speech = mock.PropertyMock(side_effect=govor.aktuell)
+        else:
+            context.session.current_speech = govor
         job = mock.MagicMock()
         job.shutdown.side_effect = lambda **kw: ablauf.append("job beendet")
 
@@ -85,6 +102,11 @@ class Sicherheitsnetz(unittest.TestCase):
         govor = Govor([])
         _, _, ablauf = self._lauf(FakeStore(), "nije_zainteresovan", govor)
         self.assertEqual(ablauf, ["abschied fertig", "job beendet"])
+
+    def test_wartende_rede_hinter_der_laufenden_wird_auch_ausgespielt(self):
+        reden = Reden([], anzahl=2)
+        _, _, ablauf = self._lauf(FakeStore(), "nije_zainteresovan", reden)
+        self.assertEqual(ablauf, ["abschied fertig", "abschied fertig", "job beendet"])
 
     def test_haengende_rede_haelt_das_auflegen_nicht_auf(self):
         govor = Govor([], dauer=5.0)

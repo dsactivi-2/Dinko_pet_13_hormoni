@@ -37,11 +37,25 @@ Ishod = Literal[
 
 
 async def _sacekaj_govor(session, najvise: float) -> None:
-    """Laufende Rede (z. B. den Abschied) ausspielen lassen, höchstens ``najvise`` Sekunden."""
+    """Laufende und dahinter wartende Reden (z. B. den Abschied) ausspielen lassen.
+
+    Wartet, bis keine Rede mehr läuft, insgesamt höchstens ``najvise`` Sekunden.
+    """
+    petlja = asyncio.get_running_loop()
+    kraj = petlja.time() + najvise
     try:
-        govor = session.current_speech
-        if govor is not None and not govor.done():
-            await asyncio.wait_for(govor.wait_for_playout(), najvise)
+        while True:
+            govor = session.current_speech
+            ostatak = kraj - petlja.time()
+            if govor is None or ostatak <= 0:
+                return
+            if govor.done():
+                # nächste Rede in der Warteschlange kann gleich übernehmen
+                await asyncio.sleep(min(0.05, ostatak))
+                if session.current_speech is govor:
+                    return
+                continue
+            await asyncio.wait_for(govor.wait_for_playout(), ostatak)
     except Exception:
         logger.info("Rede nicht abgewartet – lege trotzdem auf")
 
