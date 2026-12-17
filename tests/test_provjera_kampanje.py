@@ -78,19 +78,28 @@ class Kommandozeile(unittest.TestCase):
 
 class Einbau(unittest.TestCase):
     def test_docker_build_prueft_vor_dem_start(self):
-        docker = (ROOT / "Dockerfile").read_text(encoding="utf-8")
-        pruefung = docker.index("RUN python -m dinko_kampagne.provjera_kampanje")
-        self.assertLess(docker.index("COPY dinko_kampagne ./dinko_kampagne"), pruefung)
-        self.assertLess(pruefung, docker.index("CMD "))
+        zeilen = [z.strip() for z in (ROOT / "Dockerfile").read_text(encoding="utf-8").splitlines()]
+        pruefung = zeilen.index("RUN python -m dinko_kampagne.provjera_kampanje")
+        kopie = zeilen.index("COPY dinko_kampagne ./dinko_kampagne")
+        start = max(i for i, z in enumerate(zeilen) if z.startswith("CMD "))
+        self.assertLess(kopie, pruefung)
+        self.assertLess(pruefung, start)
 
     def test_einstieg_ruft_die_meldung_auf(self):
-        quelle = (ROOT / "dinko_kampagne_livekit.py").read_text(encoding="utf-8")
-        entry = quelle[quelle.index("async def entrypoint"):]
+        import ast
+
+        baum = ast.parse((ROOT / "dinko_kampagne_livekit.py").read_text(encoding="utf-8"))
+        entry = next(
+            n for n in ast.walk(baum)
+            if isinstance(n, ast.AsyncFunctionDef) and n.name == "entrypoint"
+        )
         aufrufe = [
-            z for z in entry.splitlines()
-            if "_melde_veraltete_kampagne()" in z and not z.strip().startswith("#")
+            n for n in entry.body
+            if isinstance(n, ast.Expr)
+            and isinstance(n.value, ast.Call)
+            and getattr(n.value.func, "id", None) == "_melde_veraltete_kampagne"
         ]
-        self.assertTrue(aufrufe)
+        self.assertTrue(aufrufe, "entrypoint ruft _melde_veraltete_kampagne() nicht direkt auf")
 
     @unittest.skipUnless(importlib.util.find_spec("livekit"), "LiveKit nicht installiert")
     def test_meldung_schreibt_fehler_ins_log(self):
