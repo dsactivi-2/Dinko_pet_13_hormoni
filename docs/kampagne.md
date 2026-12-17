@@ -219,6 +219,26 @@ eu-central. `lk agent create` hat dabei lokal eine `livekit.toml` geschrieben; s
 `.gitignore` und bleibt auf dem Rechner, von dem deployt wird. Neuer Stand:
 `git pull`, dann `lk agent deploy`.
 
+## Vor jedem Deploy: Kampagnen-Daten
+
+Termine und Fakten der Kampagne stehen in `dinko_kampagne/config.py` (`CASTING_DATUM`,
+`CASTING_MJESTO`, `ROK_POZIVA_KOLEGE`, `CAMPAIGN`, `PITANJA`). Vor jedem Deploy mit Denis
+abgleichen und per PR aktualisieren.
+
+```bash
+python -m dinko_kampagne.provjera_kampanje   # Exit 0 = Termine ok, Exit 1 = veraltet
+```
+
+- Der Docker-Build führt dieselbe Prüfung aus. Sind Casting oder Rückruf-Frist vorbei, liegt die
+  Frist nicht vor dem Casting-Tag oder außerhalb 09:00–19:30, bricht der Build ab. `lk agent deploy`
+  baut zuerst und rollt erst danach aus (LiveKit-Doku „Deployment management“, gelesen
+  17.12.2026); die laufende Version bleibt also aktiv.
+- Im Build gibt es keine Secrets: geprüft werden die Werte aus `config.py`. Termine deshalb nicht
+  per Secret (`DINKO_CASTING_DATE`, `DINKO_CALLBACK_DEADLINE`) überschreiben. Stimmen die Werte zur
+  Laufzeit nicht, schreibt der Agent bei jedem Anruf `Kampagnen-Daten veraltet: …` als Fehler ins
+  Log; der Ablauf ändert sich dadurch nicht.
+- Pitch, Gehalt, Arbeitsbeginn und Fragen prüft der Code nicht inhaltlich.
+
 ## Offen
 
 - Voraussetzungsfragen (`PITANJA` in `config.py`) sind vorbelegt, nicht endgültig.
