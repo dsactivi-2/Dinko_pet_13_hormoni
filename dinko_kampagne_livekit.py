@@ -177,6 +177,26 @@ def _room_options() -> room_io.RoomOptions:
         return room_io.RoomOptions()
 
 
+def _session_zavrsena(ctx, ev, *, stanje: Stanje, kit, protokoll: DialogProtokoll) -> None:
+    """Session geschlossen: Abschluss ins Protokoll, dann den Job beenden.
+
+    Aus welchem Grund auch immer die Session endet: erst das Job-Ende startet Abschluss in
+    Airtable und Auflegen (wie EndCallTool). Mehrfaches shutdown ist unschädlich, der erste
+    Grund gilt.
+    """
+    razlog = str(getattr(ev, "reason", "") or "")
+    protokoll.abschluss = {
+        "ishod": stanje.ishod,
+        "amd": stanje.amd,
+        "razlog_kraja": razlog,
+        "tags": kit.session_tags(),
+    }
+    if kit.enabled:
+        logger.info("Hormone am Ende: %s", ", ".join(kit.session_tags()))
+    protokoll.beendet = True
+    ctx.shutdown(reason=f"session closed: {razlog}")
+
+
 async def _auflegen(ctx: JobContext) -> None:
     """Raum löschen: trennt auch den SIP-Teilnehmer, die Leitung wird frei."""
     try:
@@ -297,18 +317,7 @@ async def entrypoint(ctx: JobContext) -> None:
 
     @session.on("close")
     def _kraj(ev: CloseEvent) -> None:
-        protokoll.abschluss = {
-            "ishod": stanje.ishod,
-            "amd": stanje.amd,
-            "razlog_kraja": str(getattr(ev, "reason", "") or ""),
-            "tags": kit.session_tags(),
-        }
-        if kit.enabled:
-            logger.info("Hormone am Ende: %s", ", ".join(kit.session_tags()))
-        protokoll.beendet = True
-        # Session zu, aus welchem Grund auch immer: Job beenden, damit Abschluss und Auflegen
-        # laufen (wie EndCallTool). Mehrfaches shutdown ist unschädlich.
-        ctx.shutdown(reason=f"session closed: {protokoll.abschluss['razlog_kraja']}")
+        _session_zavrsena(ctx, ev, stanje=stanje, kit=kit, protokoll=protokoll)
 
     async def spremi_na_kraju() -> None:
         """Status, Ergebnis und Transkript speichern, dann den Raum löschen (auflegen)."""

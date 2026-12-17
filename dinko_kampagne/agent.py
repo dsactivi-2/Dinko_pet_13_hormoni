@@ -21,6 +21,8 @@ logger = logging.getLogger("dinko.agent")
 # Sekunden bis zum Auflegen durch den Code, wenn das Modell end_call nicht aufruft.
 PREKID_POSLIJE_ISHODA = 30.0
 PREKID_POSLIJE_GRESKE = 20.0
+# Höchstens so lange auf das Ende der laufenden Rede (Abschied) warten, dann auflegen.
+GOVOR_MAX_S = 10.0
 
 Ishod = Literal[
     "interes_u_toku",
@@ -32,6 +34,16 @@ Ishod = Literal[
     "ne_zovite_vise",
     "nejasno",
 ]
+
+
+async def _sacekaj_govor(session, najvise: float) -> None:
+    """Laufende Rede (z. B. den Abschied) ausspielen lassen, höchstens ``najvise`` Sekunden."""
+    try:
+        govor = session.current_speech
+        if govor is not None and not govor.done():
+            await asyncio.wait_for(govor.wait_for_playout(), najvise)
+    except Exception:
+        logger.info("Rede nicht abgewartet – lege trotzdem auf")
 
 
 class DinkoKampagne(Agent):
@@ -51,6 +63,8 @@ class DinkoKampagne(Agent):
         async def _poklopi() -> None:
             await asyncio.sleep(sekunde)
             logger.info("prekid poziva poslije %.0f s bez end_call", sekunde)
+            # Abschied nicht abschneiden: der Job löscht beim Beenden den Raum.
+            await _sacekaj_govor(context.session, GOVOR_MAX_S)
             try:
                 # Job beenden, nicht nur die Session: erst dann laufen die Shutdown-Callbacks
                 # (Abschluss in Airtable, Raum löschen = auflegen). session.shutdown() allein
