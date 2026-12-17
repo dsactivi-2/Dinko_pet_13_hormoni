@@ -38,7 +38,7 @@ try:
 except ImportError:  # ohne das Paket läuft Dinko ohne Rauschunterdrückung
     ai_coustics = None
 
-from dinko_kampagne import prompts, r2, zeit
+from dinko_kampagne import prompts, provjera_kampanje, r2, zeit
 from dinko_kampagne.agent import DinkoKampagne
 from dinko_kampagne.airtable import AirtableStore, gueltige_record_id
 from dinko_kampagne.config import (
@@ -102,6 +102,14 @@ def _amd_optionen() -> dict:
     if no_speech > 0:
         opts["idle_timeout"] = no_speech
     return opts
+
+
+def _melde_veraltete_kampagne() -> list[str]:
+    """Veraltete Termine (z. B. per Secret überschrieben) laut melden; Ablauf unverändert."""
+    befunde = provjera_kampanje.probleme(zeit.sada())
+    if befunde:
+        logger.error("Kampagnen-Daten veraltet: %s", " | ".join(befunde))
+    return befunde
 
 
 def _voice_model() -> str:
@@ -230,6 +238,7 @@ async def entrypoint(ctx: JobContext) -> None:
 
     stanje = Stanje(record_id=record_id)
     ctx_daten = prompts.kontekst(polja, zeit.sada())
+    _melde_veraltete_kampagne()
 
     tisina_s = _sekunden("DINKO_SILENCE_S", 7.0)
     voice_model = _voice_model()
