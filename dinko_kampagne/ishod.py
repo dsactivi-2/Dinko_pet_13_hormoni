@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass, field
 from datetime import datetime
 from typing import Any
@@ -17,6 +18,8 @@ from .config import (
     F,
 )
 
+logger = logging.getLogger("dinko.ishod")
+
 MAX_TEKST = 2000
 
 
@@ -31,9 +34,16 @@ class Stanje:
     dinko_govorio: bool = False
     sacuvano: bool = False
     upisi: list[dict[str, Any]] = field(default_factory=list)  # nur für Tests/Logs
+    # Felder, deren Schreiben im Gespräch scheiterte. Sie gehen mit dem Abschluss erneut nach
+    # Airtable, damit z. B. ein Anrufverbot nicht verloren geht.
+    nespremljeno: dict[str, Any] = field(default_factory=dict)
 
     def zavrsen(self) -> bool:
         return self.ishod in ZAVRSNI_ISHODI
+
+    def zavrsen_ili_zapamcen(self) -> bool:
+        """Abschließendes Ergebnis gespeichert oder nach Schreibfehler gemerkt."""
+        return self.zavrsen() or self.nespremljeno.get(F.ISHOD) in ZAVRSNI_ISHODI
 
 
 def _tekst(v: str | None) -> str:
@@ -64,7 +74,7 @@ def obradi_ishod(
     napomene: list[str] = []
 
     # Ein abgeschlossenes Ergebnis wird nicht auf „Interesse läuft“ zurückgestuft.
-    if not (ishod == INTERES_U_TOKU and stanje.zavrsen()):
+    if not (ishod == INTERES_U_TOKU and stanje.zavrsen_ili_zapamcen()):
         polja[F.ISHOD] = ishod
     if moze_na_casting in ("da", "ne", "nepoznato"):
         polja[F.MOZE_NA_CASTING] = moze_na_casting
@@ -105,19 +115,66 @@ def obradi_ishod(
     return polja, " ".join(["Zabilježeno.", *napomene]), bool(napomene)
 
 
-def zavrsna_polja(stanje: Stanje, link_transkript: str | None) -> dict[str, Any]:
-    """Felder, die der Agent beim Ende des Anrufs setzt."""
+def zapamti_neuspjeh(stanje: Stanje, polja: dict[str, Any]) -> None:
+    """Schreiben im Gespräch fehlgeschlagen: Felder für den Abschluss merken."""
+    stanje.nespremljeno.update(polja)
+
+
+def nakon_upisa(stanje: Stanje, polja: dict[str, Any]) -> None:
+    """Schreiben gelungen: neuere Werte ersetzen gemerkte; ein gemerktes Anrufverbot bleibt."""
+    for kljuc in polja:
+        stanje.nespremljeno.pop(kljuc, None)
+
+
+def zavrsna_polja(
+    stanje: Stanje, link_transkript: str | None, *, samo_ishod_i_dnc: bool = False
+) -> dict[str, Any]:
+    """Felder, die der Agent beim Ende des Anrufs setzt, samt im Gespräch nicht gespeicherter."""
     if stanje.amd == "machine-vm":
         status = STATUS_GOVORNA_POSTA
     elif stanje.amd == "machine-unavailable":
         status = STATUS_NIJE_SE_JAVIO
-    elif stanje.kandidat_govorio or stanje.ishod:
+    elif stanje.kandidat_govorio or stanje.ishod or stanje.nespremljeno.get(F.ISHOD):
         status = STATUS_RAZGOVOR
     else:
         status = STATUS_NIJE_SE_JAVIO
-    polja: dict[str, Any] = {F.DINKO_STATUS: status}
-    if status == STATUS_RAZGOVOR and stanje.ishod is None:
+    polja: dict[str, Any] = {
+        k: v
+        for k, v in stanje.nespremljeno.items()
+        if not samo_ishod_i_dnc or k in (F.ISHOD, F.DNC)
+    }
+    polja[F.DINKO_STATUS] = status
+    if status == STATUS_RAZGOVOR and stanje.ishod is None and F.ISHOD not in polja:
         polja[F.ISHOD] = "nejasno"
     if link_transkript:
         polja[F.LINK_TRANSKRIPT] = link_transkript
     return polja
+
+
+async def spremi_zavrsetak(
+    store: Any, stanje: Stanje, link_transkript: str | None
+) -> dict[str, Any] | None:
+    """Abschluss nach Airtable schreiben; gibt die gespeicherten Felder zurück, sonst None.
+
+    Scheitert der Abschluss mit gemerkten Feldern, folgt ein zweiter Versuch nur mit Status,
+    gemerktem Ergebnis und Anrufverbot – ein fehlerhaftes gemerktes Textfeld soll Status,
+    Ergebnis und Verbot nicht blockieren.
+    """
+    polja = zavrsna_polja(stanje, link_transkript)
+    try:
+        await store.azuriraj(stanje.record_id, polja)
+        return polja
+    except Exception:
+        logger.exception("Abschluss nicht in Airtable gespeichert (record %s)", stanje.record_id)
+    if not stanje.nespremljeno:
+        return None
+    rezerva = zavrsna_polja(stanje, link_transkript, samo_ishod_i_dnc=True)
+    try:
+        await store.azuriraj(stanje.record_id, rezerva)
+    except Exception:
+        logger.exception(
+            "Abschluss auch ohne gemerkte Felder nicht gespeichert (record %s)", stanje.record_id
+        )
+        return None
+    logger.warning("Abschluss ohne gemerkte Felder gespeichert (record %s)", stanje.record_id)
+    return rezerva

@@ -14,7 +14,7 @@ from livekit.agents import Agent, RunContext, function_tool
 
 from . import zeit
 from .airtable import Store
-from .ishod import Stanje, obradi_ishod
+from .ishod import Stanje, nakon_upisa, obradi_ishod, zapamti_neuspjeh
 
 logger = logging.getLogger("dinko.agent")
 
@@ -85,6 +85,7 @@ class DinkoKampagne(Agent):
             zeljeni_sat: Sat željenog poziva ako je jasan, na primjer 10:00.
         """
         stanje = self._stanje
+        polja: dict = {}
         try:
             polja, poruka, otvoreno = obradi_ishod(
                 stanje,
@@ -100,12 +101,15 @@ class DinkoKampagne(Agent):
             await self._store.azuriraj(stanje.record_id, polja)
         except Exception:
             logger.exception("record_outcome nije uspio (record %s)", stanje.record_id)
+            # Beim Abschluss erneut schreiben, damit z. B. ein Anrufverbot nicht verloren geht.
+            zapamti_neuspjeh(stanje, polja)
             self._zakazi_prekid(context, PREKID_POSLIJE_GRESKE)
             return (
                 "Upis nije uspio. Ne spominji grešku kandidatu. Neka se glasovni model "
                 "ljubazno pozdravi, zatim pozovi end_call."
             )
-        if not (ishod == "interes_u_toku" and stanje.zavrsen()):
+        nakon_upisa(stanje, polja)
+        if not (ishod == "interes_u_toku" and stanje.zavrsen_ili_zapamcen()):
             stanje.ishod = ishod
         logger.info("record_outcome: %s (record %s)", ishod, stanje.record_id)
         if stanje.zavrsen() and not otvoreno:
