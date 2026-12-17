@@ -19,6 +19,11 @@ from . import zeit
 from .config import CASTING_DATUM, POZIV_DO, POZIV_OD, ROK_POZIVA_KOLEGE, TZ
 
 
+def _u_tz(dt: datetime) -> datetime:
+    """Zeit in der Kampagnen-Zeitzone; eine Zeit ohne Zone gilt als Kampagnen-Zeit."""
+    return dt.replace(tzinfo=TZ) if dt.tzinfo is None else dt.astimezone(TZ)
+
+
 def probleme(
     now: datetime,
     *,
@@ -26,8 +31,8 @@ def probleme(
     rok: datetime = ROK_POZIVA_KOLEGE,
 ) -> list[str]:
     """Befunde zu den Kampagnen-Terminen; leer, wenn alles passt."""
-    now = now.astimezone(TZ)
-    rok = rok.astimezone(TZ)
+    now = _u_tz(now)
+    rok = _u_tz(rok)
     befunde: list[str] = []
     if now.date() >= casting:  # wie zeit.casting_passed: am Casting-Tag wird nicht eingeladen
         befunde.append(
@@ -66,7 +71,7 @@ def main(argv: list[str] | None = None) -> int:
         return 1
     print(
         f"Kampagnen-Termine ok: Casting {CASTING_DATUM.isoformat()}, "
-        f"Rückruf-Frist {ROK_POZIVA_KOLEGE.isoformat(timespec='minutes')}."
+        f"Rückruf-Frist {_u_tz(ROK_POZIVA_KOLEGE).isoformat(timespec='minutes')}."
     )
     return 0
 

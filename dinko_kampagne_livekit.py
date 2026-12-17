@@ -104,6 +104,14 @@ def _amd_optionen() -> dict:
     return opts
 
 
+def _melde_veraltete_kampagne() -> list[str]:
+    """Veraltete Termine (z. B. per Secret überschrieben) laut melden; Ablauf unverändert."""
+    befunde = provjera_kampanje.probleme(zeit.sada())
+    if befunde:
+        logger.error("Kampagnen-Daten veraltet: %s", " | ".join(befunde))
+    return befunde
+
+
 def _voice_model() -> str:
     """GPT-Live-Modell; leer oder nicht gesetzt = Standard. Rollback: DINKO_VOICE_MODEL=gpt-live-1."""
     return os.getenv("DINKO_VOICE_MODEL", "").strip() or VOICE_MODEL_STANDARD
@@ -230,9 +238,7 @@ async def entrypoint(ctx: JobContext) -> None:
 
     stanje = Stanje(record_id=record_id)
     ctx_daten = prompts.kontekst(polja, zeit.sada())
-    # Veraltete Termine (z. B. per Secret überschrieben): laut melden, Ablauf unverändert.
-    if befunde := provjera_kampanje.probleme(zeit.sada()):
-        logger.error("Kampagnen-Daten veraltet: %s", " | ".join(befunde))
+    _melde_veraltete_kampagne()
 
     tisina_s = _sekunden("DINKO_SILENCE_S", 7.0)
     voice_model = _voice_model()

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import importlib.util
 import io
 import os
 import sys
@@ -82,14 +83,41 @@ class Einbau(unittest.TestCase):
         self.assertLess(docker.index("COPY dinko_kampagne ./dinko_kampagne"), pruefung)
         self.assertLess(pruefung, docker.index("CMD "))
 
-    def test_einstieg_meldet_veraltete_daten(self):
+    def test_einstieg_ruft_die_meldung_auf(self):
         quelle = (ROOT / "dinko_kampagne_livekit.py").read_text(encoding="utf-8")
-        self.assertIn("provjera_kampanje.probleme(zeit.sada())", quelle)
+        entry = quelle[quelle.index("async def entrypoint"):]
+        aufrufe = [
+            z for z in entry.splitlines()
+            if "_melde_veraltete_kampagne()" in z and not z.strip().startswith("#")
+        ]
+        self.assertTrue(aufrufe)
 
-    def test_env_beispiel_ueberschreibt_keine_termine(self):
+    @unittest.skipUnless(importlib.util.find_spec("livekit"), "LiveKit nicht installiert")
+    def test_meldung_schreibt_fehler_ins_log(self):
+        import dinko_kampagne_livekit as einstieg
+
+        nach = datetime.combine(CASTING_DATUM + timedelta(days=1), time(10), tzinfo=TZ)
+        with mock.patch.dict(os.environ, {"DINKO_NOW": nach.isoformat(timespec="minutes")}):
+            with self.assertLogs("dinko.kampagne", level="ERROR") as log:
+                befunde = einstieg._melde_veraltete_kampagne()
+        self.assertTrue(befunde)
+        self.assertIn("Kampagnen-Daten veraltet", log.output[0])
+
+    def test_env_beispiel_laesst_termine_leer(self):
+        """Leere Zeile = Wert aus config.py; ein Wert würde die Termine überschreiben."""
         zeilen = (ROOT / ".env.example").read_text(encoding="utf-8").splitlines()
         for name in ("DINKO_CASTING_DATE", "DINKO_CALLBACK_DEADLINE"):
-            self.assertIn(f"{name}=", zeilen)
+            werte = [z.split("=", 1)[1].strip() for z in zeilen if z.startswith(f"{name}=")]
+            self.assertEqual(werte, [""], name)
+
+
+class Zeitzone(unittest.TestCase):
+    def test_zeit_ohne_zone_gilt_als_kampagnen_zeit(self):
+        rok_naiv = datetime(2026, 11, 17, 19, 30)
+        jetzt_naiv = datetime(2026, 11, 17, 19, 0)
+        self.assertEqual(
+            provjera_kampanje.probleme(jetzt_naiv, casting=CASTING, rok=rok_naiv), []
+        )
 
 
 if __name__ == "__main__":
