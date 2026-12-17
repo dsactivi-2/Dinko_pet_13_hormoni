@@ -306,6 +306,9 @@ async def entrypoint(ctx: JobContext) -> None:
         if kit.enabled:
             logger.info("Hormone am Ende: %s", ", ".join(kit.session_tags()))
         protokoll.beendet = True
+        # Session zu, aus welchem Grund auch immer: Job beenden, damit Abschluss und Auflegen
+        # laufen (wie EndCallTool). Mehrfaches shutdown ist unschädlich.
+        ctx.shutdown(reason=f"session closed: {protokoll.abschluss['razlog_kraja']}")
 
     async def spremi_na_kraju() -> None:
         """Status, Ergebnis und Transkript speichern, dann den Raum löschen (auflegen)."""

@@ -10,7 +10,7 @@ import asyncio
 import logging
 from typing import Literal
 
-from livekit.agents import Agent, RunContext, function_tool
+from livekit.agents import Agent, RunContext, function_tool, get_job_context
 
 from . import zeit
 from .airtable import Store
@@ -52,7 +52,10 @@ class DinkoKampagne(Agent):
             await asyncio.sleep(sekunde)
             logger.info("prekid poziva poslije %.0f s bez end_call", sekunde)
             try:
-                context.session.shutdown(drain=True)
+                # Job beenden, nicht nur die Session: erst dann laufen die Shutdown-Callbacks
+                # (Abschluss in Airtable, Raum löschen = auflegen). session.shutdown() allein
+                # lässt die Leitung offen (LiveKit-Doku „Job lifecycle“, 17.12.2026).
+                get_job_context().shutdown(reason="no end_call after outcome")
             except Exception:
                 logger.exception("prekid poziva nije uspio")
 
