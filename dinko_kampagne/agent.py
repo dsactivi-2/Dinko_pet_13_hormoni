@@ -109,7 +109,7 @@ class DinkoKampagne(Agent):
                 "ljubazno pozdravi, zatim pozovi end_call."
             )
         nakon_upisa(stanje, polja)
-        if not (ishod == "interes_u_toku" and stanje.zavrsen()):
+        if not (ishod == "interes_u_toku" and stanje.zavrsen_ili_zapamcen()):
             stanje.ishod = ishod
         logger.info("record_outcome: %s (record %s)", ishod, stanje.record_id)
         if stanje.zavrsen() and not otvoreno:

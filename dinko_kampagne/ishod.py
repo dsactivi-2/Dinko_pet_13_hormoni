@@ -41,6 +41,10 @@ class Stanje:
     def zavrsen(self) -> bool:
         return self.ishod in ZAVRSNI_ISHODI
 
+    def zavrsen_ili_zapamcen(self) -> bool:
+        """Abschließendes Ergebnis gespeichert oder nach Schreibfehler gemerkt."""
+        return self.zavrsen() or self.nespremljeno.get(F.ISHOD) in ZAVRSNI_ISHODI
+
 
 def _tekst(v: str | None) -> str:
     return (v or "").strip()[:MAX_TEKST]
@@ -70,7 +74,7 @@ def obradi_ishod(
     napomene: list[str] = []
 
     # Ein abgeschlossenes Ergebnis wird nicht auf „Interesse läuft“ zurückgestuft.
-    if not (ishod == INTERES_U_TOKU and stanje.zavrsen()):
+    if not (ishod == INTERES_U_TOKU and stanje.zavrsen_ili_zapamcen()):
         polja[F.ISHOD] = ishod
     if moze_na_casting in ("da", "ne", "nepoznato"):
         polja[F.MOZE_NA_CASTING] = moze_na_casting
@@ -123,7 +127,7 @@ def nakon_upisa(stanje: Stanje, polja: dict[str, Any]) -> None:
 
 
 def zavrsna_polja(
-    stanje: Stanje, link_transkript: str | None, *, sa_nespremljenim: bool = True
+    stanje: Stanje, link_transkript: str | None, *, samo_ishod_i_dnc: bool = False
 ) -> dict[str, Any]:
     """Felder, die der Agent beim Ende des Anrufs setzt, samt im Gespräch nicht gespeicherter."""
     if stanje.amd == "machine-vm":
@@ -134,7 +138,11 @@ def zavrsna_polja(
         status = STATUS_RAZGOVOR
     else:
         status = STATUS_NIJE_SE_JAVIO
-    polja: dict[str, Any] = dict(stanje.nespremljeno) if sa_nespremljenim else {}
+    polja: dict[str, Any] = {
+        k: v
+        for k, v in stanje.nespremljeno.items()
+        if not samo_ishod_i_dnc or k in (F.ISHOD, F.DNC)
+    }
     polja[F.DINKO_STATUS] = status
     if status == STATUS_RAZGOVOR and stanje.ishod is None and F.ISHOD not in polja:
         polja[F.ISHOD] = "nejasno"
@@ -149,8 +157,8 @@ async def spremi_zavrsetak(
     """Abschluss nach Airtable schreiben; gibt die gespeicherten Felder zurück, sonst None.
 
     Scheitert der Abschluss mit gemerkten Feldern, folgt ein zweiter Versuch nur mit Status,
-    Ergebnis-Rückfall und Anrufverbot – ein fehlerhaftes gemerktes Feld soll den Status nicht
-    blockieren.
+    gemerktem Ergebnis und Anrufverbot – ein fehlerhaftes gemerktes Textfeld soll Status,
+    Ergebnis und Verbot nicht blockieren.
     """
     polja = zavrsna_polja(stanje, link_transkript)
     try:
@@ -160,9 +168,7 @@ async def spremi_zavrsetak(
         logger.exception("Abschluss nicht in Airtable gespeichert (record %s)", stanje.record_id)
     if not stanje.nespremljeno:
         return None
-    rezerva = zavrsna_polja(stanje, link_transkript, sa_nespremljenim=False)
-    if polja.get(F.DNC):
-        rezerva[F.DNC] = True
+    rezerva = zavrsna_polja(stanje, link_transkript, samo_ishod_i_dnc=True)
     try:
         await store.azuriraj(stanje.record_id, rezerva)
     except Exception:

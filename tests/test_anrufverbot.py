@@ -160,3 +160,38 @@ class Tool(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class NachReview(unittest.TestCase):
+    """Befunde aus dem Bot-Review zu PR #17 (Graphify, Cursor Bugbot)."""
+
+    def setUp(self):
+        logging.disable(logging.CRITICAL)
+        self.addCleanup(logging.disable, logging.NOTSET)
+
+    def test_zweiter_versuch_behaelt_das_gemerkte_ergebnis(self):
+        st = Stanje(REC, kandidat_govorio=True)
+        zapamti_neuspjeh(st, {F.ISHOD: "nije_zainteresovan", F.ODGOVORI: "kaputt"})
+        store = StoreMitFeld(F.ODGOVORI)
+        asyncio.run(spremi_zavrsetak(store, st, None))
+        self.assertEqual(store.fields[F.ISHOD], "nije_zainteresovan")
+
+    def test_zweiter_versuch_ueberschreibt_frueheres_interesse(self):
+        st = Stanje(REC, kandidat_govorio=True, ishod="interes_u_toku")
+        zapamti_neuspjeh(st, {F.ISHOD: "nije_zainteresovan", F.ODGOVORI: "kaputt"})
+        store = StoreMitFeld(F.ODGOVORI)
+        store.fields[F.ISHOD] = "interes_u_toku"
+        asyncio.run(spremi_zavrsetak(store, st, None))
+        self.assertEqual(store.fields[F.ISHOD], "nije_zainteresovan")
+
+    def test_gemerktes_endergebnis_wird_nicht_zurueckgestuft(self):
+        from dinko_kampagne import zeit
+        from dinko_kampagne.ishod import obradi_ishod
+
+        st = Stanje(REC, kandidat_govorio=True)
+        zapamti_neuspjeh(st, dict(VERBOT))
+        polja, _, _ = obradi_ishod(st, zeit.sada(), ishod="interes_u_toku")
+        self.assertNotIn(F.ISHOD, polja)
+        nakon_upisa(st, polja)
+        self.assertEqual(st.nespremljeno[F.ISHOD], "ne_zovite_vise")
+        self.assertEqual(zavrsna_polja(st, None)[F.ISHOD], "ne_zovite_vise")
