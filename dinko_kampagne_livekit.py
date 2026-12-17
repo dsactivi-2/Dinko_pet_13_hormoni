@@ -51,7 +51,7 @@ from dinko_kampagne.config import (
     hormone_an,
 )
 from dinko_kampagne.dialog import DialogProtokoll
-from dinko_kampagne.ishod import Stanje, zavrsna_polja
+from dinko_kampagne.ishod import Stanje, spremi_zavrsetak
 from dinko_kampagne.telemetrie import setup_langfuse, umgebung
 from dinko_kampagne.tisina import Tisina
 
@@ -319,10 +319,12 @@ async def entrypoint(ctx: JobContext) -> None:
                     link = await r2.stavi(key, transkript)
             except Exception:
                 logger.exception("Transkript nicht gespeichert")
-            try:
-                await store.azuriraj(record_id, zavrsna_polja(stanje, link))
-            except Exception:
-                logger.exception("Abschluss nicht in Airtable gespeichert")
+            gespeichert = await spremi_zavrsetak(store, stanje, link)
+            if stanje.nespremljeno.get(F.DNC) and not (gespeichert or {}).get(F.DNC):
+                logger.critical(
+                    "Anrufverbot NICHT gespeichert (record %s) – in Airtable von Hand setzen",
+                    record_id,
+                )
         await _auflegen(ctx)
 
     ctx.add_shutdown_callback(spremi_na_kraju)
