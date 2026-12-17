@@ -238,6 +238,10 @@ python -m dinko_kampagne.provjera_kampanje   # Exit 0 = Termine ok, Exit 1 = ver
   Laufzeit nicht, schreibt der Agent bei jedem Anruf `Kampagnen-Daten veraltet: …` als Fehler ins
   Log; der Ablauf ändert sich dadurch nicht.
 - Pitch, Gehalt, Arbeitsbeginn und Fragen prüft der Code nicht inhaltlich.
+- Grenze: Docker kann den Prüfschritt aus dem Cache übernehmen, wenn sich seit dem letzten Build
+  nichts am Code geändert hat. Ob LiveKit Cloud Build-Caches nutzt, ist nicht geprüft. Da vor jedem
+  Deploy `config.py` geändert wird, läuft die Prüfung dann neu; im Zweifel lokal
+  `python -m dinko_kampagne.provjera_kampanje` ausführen.
 
 ## Offen
 
