@@ -8,3 +8,10 @@
 ## Casting-Aufträge
 
 Die erste Ausgangsversion verwendet die vorhandene Excel-Steuerung. Ein Airtable-Formular mit Auftrags-ID und wiederverwendbaren Prompt-Vorlagen ist eine geplante Erweiterung. Dabei soll die Auftrags-ID gemeinsame Casting-Angaben wählen. Der Kandidatenschlüssel bleibt für personenbezogene Angaben zuständig.
+
+<!-- project-doc-sync:start -->
+## Im Agentencode deklarierte Gesprächswerkzeuge
+
+- [dinko_kampagne/agent.py](<../dinko_kampagne/agent.py>) · `record_outcome`
+- [lejla_kampagne/agent.py](<../lejla_kampagne/agent.py>) · `record_outcome`
+<!-- project-doc-sync:end -->

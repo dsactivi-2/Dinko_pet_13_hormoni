@@ -224,3 +224,16 @@ eu-central. `lk agent create` hat dabei lokal eine `livekit.toml` geschrieben; s
 - Voraussetzungsfragen (`PITANJA` in `config.py`) sind vorbelegt, nicht endgültig.
 - Casting-Uhrzeit und Adresse nennt der Kollege.
 - Weiterleitung an einen Kollegen kommt mit dem nächsten Update.
+
+<!-- project-doc-sync:start -->
+## Paketstand der Kampagne
+
+Quelle: [requirements.txt](<../requirements.txt>)
+
+- `livekit-agents==1.9.2`
+- `livekit-plugins-openai==1.9.2`
+- `livekit-plugins-silero==1.9.2`
+- `livekit-plugins-ai-coustics==0.3.5`
+- `opentelemetry-exporter-otlp-proto-http==1.45.2`
+- `./vendor/voice_hormones-0.3.0-py3-none-any.whl`
+<!-- project-doc-sync:end -->

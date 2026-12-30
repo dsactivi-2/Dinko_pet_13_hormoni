@@ -33,3 +33,9 @@ Ablauf, Airtable-Felder, Meldung und Deployment: [Kampagne](docs/kampagne.md).
 - [Datenfluss und Integrationsstand](docs/architecture.md)
 - [Projektregeln](AGENTS.md)
 - [GPT-Live-Prompting-Leitfaden](skills/gpt-live-prompting-guide/SKILL.md)
+
+<!-- project-doc-sync:start -->
+## Projektunterlagen
+
+[docs/INDEX.md](<./docs/INDEX.md>) · [CHANGELOG.md](<./CHANGELOG.md>) · [docs/architecture.md](<./docs/architecture.md>)
+<!-- project-doc-sync:end -->

@@ -1,0 +1,54 @@
+name: Projektunterlagen aktualisieren
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: project-doc-sync-main
+  cancel-in-progress: false
+
+permissions: {}
+
+jobs:
+  repository:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+      - run: python3 scripts/sync_docs.py
+      - name: Gemeinsamen Dokumentations-PR aktualisieren
+        env:
+          GH_TOKEN: ${{ secrets.DOCS_PR_TOKEN || github.token }}
+        run: |
+          gh auth setup-git
+          bash scripts/publish_docs_pr.sh
+
+  wiki:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: main
+          persist-credentials: false
+      - name: Projektindex im GitHub-Wiki aktualisieren
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh auth setup-git
+          wiki="$RUNNER_TEMP/wiki"
+          git clone "https://github.com/${GITHUB_REPOSITORY}.wiki.git" "$wiki"
+          python3 scripts/sync_docs.py --wiki "$wiki/Projektindex.md"
+          git -C "$wiki" add -- Projektindex.md
+          if ! git -C "$wiki" diff --cached --quiet; then
+            git -C "$wiki" -c user.name=github-actions[bot] -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -m "Projektindex aktualisieren"
+            git -C "$wiki" push
+          fi

@@ -1,0 +1,158 @@
+{
+  "schema_version": 1,
+  "topics": [
+    {
+      "topic": "project",
+      "status": "covered",
+      "sources": [
+        "README.md"
+      ],
+      "evidence": "Zweck und Komponenten der Sprachagenten.",
+      "checked_at": "2026-12-30"
+    },
+    {
+      "topic": "structure",
+      "status": "covered",
+      "sources": [
+        "docs/INDEX.md"
+      ],
+      "evidence": "Einstieg in die eingecheckten Projektunterlagen.",
+      "checked_at": "2026-12-30"
+    },
+    {
+      "topic": "architecture",
+      "status": "covered",
+      "sources": [
+        "docs/architecture.md"
+      ],
+      "evidence": "V2-Datenfluss und implementierte Kampagnenwerkzeuge.",
+      "checked_at": "2026-12-30"
+    },
+    {
+      "topic": "setup",
+      "status": "covered",
+      "sources": [
+        "README.md"
+      ],
+      "evidence": "Startbefehle, Paketlisten und Testkontext.",
+      "checked_at": "2026-12-30"
+    },
+    {
+      "topic": "status",
+      "status": "covered",
+      "sources": [
+        "docs/kampagne.md"
+      ],
+      "evidence": "Historische Prüfergebnisse und offene Kampagnenfragen.",
+      "checked_at": "2026-12-30"
+    },
+    {
+      "topic": "tasks",
+      "status": "covered",
+      "sources": [
+        "https://github.com/dsactivi-2/Dinko_pet_13_hormoni/issues"
+      ],
+      "evidence": "GitHub Issues als Aufgabenliste.",
+      "checked_at": "2026-12-30"
+    },
+    {
+      "topic": "decisions",
+      "status": "covered",
+      "sources": [
+        "AGENTS.md"
+      ],
+      "evidence": "Zuständigkeit für Änderungen an Profilen und Prompts.",
+      "checked_at": "2026-12-30"
+    },
+    {
+      "topic": "memory-handoff",
+      "status": "covered",
+      "sources": [
+        "docs/dokumentpflege.md"
+      ],
+      "evidence": "Übergabe und Grenzen der Ablaufprüfung.",
+      "checked_at": "2026-12-30"
+    },
+    {
+      "topic": "doc-policy",
+      "status": "covered",
+      "sources": [
+        "AGENTS.md"
+      ],
+      "evidence": "Auslöser für die Dokumentpflege.",
+      "checked_at": "2026-12-30"
+    },
+    {
+      "topic": "doc-index",
+      "status": "covered",
+      "sources": [
+        "docs/INDEX.md"
+      ],
+      "evidence": "Verzeichnis der Markdown-Dateien.",
+      "checked_at": "2026-12-30"
+    },
+    {
+      "topic": "changes",
+      "status": "covered",
+      "sources": [
+        "CHANGELOG.md"
+      ],
+      "evidence": "Änderungen aus der Hauptlinie der Git-Historie.",
+      "checked_at": "2026-12-30"
+    },
+    {
+      "topic": "checks",
+      "status": "covered",
+      "sources": [
+        "tests/test_call_workflow.py"
+      ],
+      "evidence": "Offline-Simulation mit Überprüfung des Abschlusses.",
+      "checked_at": "2026-12-30"
+    },
+    {
+      "topic": "api",
+      "status": "covered",
+      "sources": [
+        "docs/kampagne.md"
+      ],
+      "evidence": "Felder und Bedingungen der Übergabe an n8n.",
+      "checked_at": "2026-12-30"
+    },
+    {
+      "topic": "data-security",
+      "status": "covered",
+      "sources": [
+        "AGENTS.md"
+      ],
+      "evidence": "Vorgaben zu Kandidatendaten und Zugangsdaten.",
+      "checked_at": "2026-12-30"
+    },
+    {
+      "topic": "operations",
+      "status": "covered",
+      "sources": [
+        "docs/kampagne.md"
+      ],
+      "evidence": "Hinweise für den LiveKit-Betrieb.",
+      "checked_at": "2026-12-30"
+    },
+    {
+      "topic": "exports",
+      "status": "covered",
+      "sources": [
+        "docs/architecture.md"
+      ],
+      "evidence": "Eingabe und Ausgabe der Gesprächsvorbereitung.",
+      "checked_at": "2026-12-30"
+    },
+    {
+      "topic": "sources",
+      "status": "covered",
+      "sources": [
+        "docs/dokumentpflege.md"
+      ],
+      "evidence": "Beschreibt die Herkunft generierter Angaben.",
+      "checked_at": "2026-12-30"
+    }
+  ]
+}

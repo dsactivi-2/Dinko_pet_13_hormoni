@@ -36,6 +36,9 @@ jobs:
           PYTHON
 
   kampagne-tests:
+    defaults:
+      run:
+        shell: bash
     name: Kampagne unit tests with LiveKit packages
     runs-on: ubuntu-24.04
     timeout-minutes: 10
