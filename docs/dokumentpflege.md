@@ -51,3 +51,12 @@ Export vor.
 Beim ersten Durchlauf auf Basis von 1c94780 fordert Dinko nach dem
 Close-Ereignis das Job-Ende an. Bei Lejla fehlt dieser Aufruf im Close-Handler.
 Der Test meldet das am Übergang vom Sitzungsende zum Job-Ende.
+
+## Versionierte Ablaufberichte
+
+`python3 scripts/describe_calls.py` liest die eingecheckten LiveKit-Einstiege
+und Gesprächswerkzeuge für Dinko und Lejla. Unter `docs/ablaeufe/` entsteht
+pro erkanntem Quellstand ein eigener Markdown-Bericht mit Git-Kennung und Links
+zu den untersuchten Zeilen. Ein erneuter Lauf prüft die vorhandene Fassung.
+Das Skript beschreibt bekannte Aufrufe. Externe n8n-Schritte und die tatsächliche
+Zustellung beim Zielsystem müssen separat geprüft werden.

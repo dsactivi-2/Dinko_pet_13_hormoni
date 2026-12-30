@@ -18,6 +18,7 @@ Vorhandene Testmodule:
 
 - [tests/test_auflegen.py](<./tests/test_auflegen.py>)
 - [tests/test_call_workflow.py](<./tests/test_call_workflow.py>)
+- [tests/test_flow_report.py](<./tests/test_flow_report.py>)
 - [tests/test_kampagne.py](<./tests/test_kampagne.py>)
 - [tests/test_lejla.py](<./tests/test_lejla.py>)
 <!-- project-doc-sync:end -->
