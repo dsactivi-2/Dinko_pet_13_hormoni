@@ -38,6 +38,7 @@ class Tisina:
         self.nachfragen_bisher = 0
         self._gesprochen = False
         self._aufgelegt = False
+        self._runde = 0  # nur die jüngste Nachfrage darf wegen Stille auflegen
         self._tasks: set[asyncio.Task[None]] = set()
 
     def aktiviere(self) -> None:
@@ -59,17 +60,20 @@ class Tisina:
             return None
         self.nachfragen_bisher += 1
         self._gesprochen = False
-        task = asyncio.create_task(self._ablauf())
+        self._runde += 1
+        task = asyncio.create_task(self._ablauf(self._runde))
         self._tasks.add(task)
         task.add_done_callback(self._tasks.discard)
         return task
 
-    async def _ablauf(self) -> None:
+    async def _ablauf(self, runde: int) -> None:
         try:
             await self._nachfragen()
         except Exception:
             logger.exception("Nachfrage bei Stille fehlgeschlagen")
         await self._sleep(self._nach_s)
+        if runde != self._runde:
+            return  # eine neuere Nachfrage läuft; sie entscheidet über das Auflegen
         if not self._gesprochen:
             self._ende("silence")
 

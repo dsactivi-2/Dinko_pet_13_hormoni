@@ -43,6 +43,12 @@ class DinkoKampagne(Agent):
         self._store = store
         self._prekid: asyncio.Task[None] | None = None
 
+    def _otkazi_prekid(self) -> None:
+        """Geplantes Auflegen abbrechen: ein späteres Ergebnis hält das Gespräch offen."""
+        if self._prekid is not None and not self._prekid.done():
+            self._prekid.cancel()
+        self._prekid = None
+
     def _zakazi_prekid(self, context: RunContext, sekunde: float) -> None:
         """Sicherheitsnetz: nach dem Abschied auflegen, auch wenn end_call ausbleibt."""
         if self._prekid is not None and not self._prekid.done():
@@ -97,6 +103,10 @@ class DinkoKampagne(Agent):
                 zeljeni_dan=zeljeni_dan,
                 zeljeni_sat=zeljeni_sat,
             )
+            if otvoreno:
+                # Gespräch geht weiter: geplantes Auflegen schon vor dem Schreiben abbrechen,
+                # damit es nicht während des Airtable-Aufrufs auslöst.
+                self._otkazi_prekid()
             await self._store.azuriraj(stanje.record_id, polja)
         except Exception:
             logger.exception("record_outcome nije uspio (record %s)", stanje.record_id)
@@ -110,4 +120,6 @@ class DinkoKampagne(Agent):
         logger.info("record_outcome: %s (record %s)", ishod, stanje.record_id)
         if stanje.zavrsen() and not otvoreno:
             self._zakazi_prekid(context, PREKID_POSLIJE_ISHODA)
+        else:
+            self._otkazi_prekid()
         return poruka

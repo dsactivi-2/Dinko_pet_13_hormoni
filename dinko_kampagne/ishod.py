@@ -82,7 +82,7 @@ def obradi_ishod(
         stand = zeit.provjeri_zeljeno(dt, now) if dt else "nejasno"
         if stand == "ok":
             polja[F.ZELJENI_VRIJEME] = dt.isoformat(timespec="minutes")
-            polja.setdefault(F.ZELJENI_TEKST, f"{zeljeni_dan} {zeljeni_sat}".strip())
+            polja.setdefault(F.ZELJENI_TEKST, f"{_tekst(zeljeni_dan)} {_tekst(zeljeni_sat)}")
         elif stand == "poslije_roka":
             rok = zeit.callback_deadline_phrase(now) or "prije castinga"
             napomene.append(
