@@ -16,6 +16,8 @@ COPY vendor ./vendor
 RUN pip install --no-cache-dir -r requirements.txt
 COPY dinko_kampagne ./dinko_kampagne
 COPY dinko_kampagne_livekit.py ./
+# Kein Deploy mit veralteten Kampagnen-Terminen: der Build bricht ab (siehe docs/kampagne.md).
+RUN python -m dinko_kampagne.provjera_kampanje
 # Modelldateien (Silero VAD) vorab laden, damit der Start nicht darauf wartet.
 RUN python dinko_kampagne_livekit.py download-files
 
