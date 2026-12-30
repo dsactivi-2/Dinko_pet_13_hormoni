@@ -122,7 +122,7 @@ nie gegen den produktiven Agenten.
 
 ## Gesprächslage (Hormone)
 
-Dinko nutzt das Paket voice-hormones v0.3.0 (privates Repo `dsactivi-2/voice-hormones`). Das Wheel
+Dinko nutzt das Paket voice-hormones v0.3.1 (privates Repo `dsactivi-2/voice-hormones`). Das Wheel
 liegt unter `vendor/` und steht in `requirements.txt`; der Docker-Build braucht dafür keinen
 GitHub-Zugang. Profil: `dinko_kampagne/hormones.toml` (auf Basis `recruiting_bs`, freigegeben von
 Denis am 14.12.2026).
@@ -224,3 +224,5 @@ eu-central. `lk agent create` hat dabei lokal eine `livekit.toml` geschrieben; s
 - Voraussetzungsfragen (`PITANJA` in `config.py`) sind vorbelegt, nicht endgültig.
 - Casting-Uhrzeit und Adresse nennt der Kollege.
 - Weiterleitung an einen Kollegen kommt mit dem nächsten Update.
+
+Lejla liest LEJLA_HORMONES, bei fehlender Einstellung weiterhin DINKO_HORMONES. Beide Recruiting-Profile bleiben agentenspezifisch. Das Image enthält beide Worker; Lejlas Startkommando lautet `python lejla_kampagne_livekit.py start`.

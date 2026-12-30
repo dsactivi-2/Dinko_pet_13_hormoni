@@ -695,3 +695,16 @@ class Hormone(unittest.TestCase):
             asyncio.run(fn(None, "schlechte_nachricht", "mittel", geheim))
         self.assertNotIn(geheim, "\n".join(logs.output))
         self.assertIn("hormone_profile:anteilnahme", kit.session_tags())
+
+
+class GetrennterHormonschalter(unittest.TestCase):
+    def test_lejla_schalter_hat_vorrang(self):
+        from unittest.mock import patch
+        from dinko_kampagne import config as dinko
+        from lejla_kampagne import config as lejla
+
+        with patch.dict("os.environ", {"DINKO_HORMONES": "false", "LEJLA_HORMONES": "true"}):
+            self.assertFalse(dinko.hormone_an())
+            self.assertTrue(lejla.hormone_an())
+        with patch.dict("os.environ", {"DINKO_HORMONES": "false", "LEJLA_HORMONES": " "}):
+            self.assertFalse(lejla.hormone_an())
