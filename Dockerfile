@@ -15,7 +15,8 @@ COPY requirements.txt ./
 COPY vendor ./vendor
 RUN pip install --no-cache-dir -r requirements.txt
 COPY dinko_kampagne ./dinko_kampagne
-COPY dinko_kampagne_livekit.py ./
+COPY lejla_kampagne ./lejla_kampagne
+COPY dinko_kampagne_livekit.py lejla_kampagne_livekit.py ./
 # Modelldateien (Silero VAD) vorab laden, damit der Start nicht darauf wartet.
 RUN python dinko_kampagne_livekit.py download-files
 
