@@ -47,9 +47,15 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: "3.13"
-      - name: Bekannte Lücken in requirements.txt prüfen
-        # voice-hormones (Wheel unter vendor/) steht nicht auf PyPI und wird übersprungen;
-        # es hat im eigenen Repo denselben Scan.
+      - name: Projektpakete in isolierter Umgebung installieren
+        run: |
+          python -m venv "$RUNNER_TEMP/audit-target"
+          "$RUNNER_TEMP/audit-target/bin/python" -m pip install -r requirements.txt -r requirements-livekit.txt -r requirements-excel.txt
+          "$RUNNER_TEMP/audit-target/bin/python" -m pip check
+      - name: Installierte Projektpakete auf bekannte Lücken prüfen
+        shell: bash
         run: |
           python -m pip install pip-audit==2.10.1
-          pip-audit -r requirements.txt -r requirements-excel.txt
+          packages=$("$RUNNER_TEMP/audit-target/bin/python" -c 'import sysconfig; print(sysconfig.get_path("purelib"))')
+          set -o pipefail
+          pip-audit --path "$packages" --format markdown | tee -a "$GITHUB_STEP_SUMMARY"
