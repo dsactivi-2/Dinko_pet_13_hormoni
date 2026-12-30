@@ -3,7 +3,7 @@
 set -euo pipefail
 branch=automation/docs-sync
 title='docs: Projektunterlagen synchronisieren'
-git add -- README.md AGENTS.md CHANGELOG.md docs/INDEX.md docs/architecture.md docs/kampagne.md
+git add -- README.md AGENTS.md CHANGELOG.md docs/ablaeufe/ docs/INDEX.md docs/architecture.md docs/kampagne.md
 if git diff --cached --quiet; then
   exit 0
 fi

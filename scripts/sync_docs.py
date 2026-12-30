@@ -56,6 +56,7 @@ def main():
     os.chdir(ROOT)
     files = sorted(git("ls-files", "-z").rstrip("\0").split("\0"))
     docs = sorted({p for p in files if p.lower().endswith(".md")} | {"CHANGELOG.md", "docs/INDEX.md"})
+    docs = sorted(set(docs) | {p.as_posix() for p in Path("docs/ablaeufe").glob("*.md")})
     if args.wiki:
         repo = os.environ["GITHUB_REPOSITORY"]
         section(args.wiki, "# Projektunterlagen\n\n" + "\n".join(
