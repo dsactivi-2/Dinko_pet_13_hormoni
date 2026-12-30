@@ -60,6 +60,11 @@ Sicherheitsnetze im Code:
   Der Klassifizierer-Prompt ist ab 1.9 fest eingebaut; den bosnischen Zusatz und
   `DINKO_AMD_PROMPT` gibt es nicht mehr.
 - Datum und Uhrzeit rechnet der Code (`dinko_kampagne/zeit.py`), nicht das Modell.
+- Scheitert `record_outcome` beim Schreiben, merkt sich der Code die Felder und schreibt sie
+  mit dem Abschluss erneut (Anrufverbot bleibt erhalten, auch wenn später ein anderes Ergebnis
+  gespeichert wird). Scheitert auch das, folgt ein zweiter Versuch nur mit Status und
+  Anrufverbot. Geht das Anrufverbot trotzdem verloren, steht im Log
+  `Anrufverbot NICHT gespeichert (record …)` als CRITICAL.
 
 ## Airtable
 
