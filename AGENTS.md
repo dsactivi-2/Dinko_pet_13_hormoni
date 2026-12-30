@@ -8,3 +8,5 @@
 - Parallele Arbeiten ab einem gemeinsamen Commit auf getrennten Branches in getrennten Arbeitskopien führen. Gemeinsame Dateien vor Bearbeitung abstimmen und Änderungen vor der Zusammenführung vergleichen.
 - Gesprächslage (voice-hormones): Profil `dinko_kampagne/hormones.toml` ist Prompting und wird nur nach Freigabe von Denis geändert. Schalter `DINKO_HORMONES`, Standard an, nur `false` schaltet aus. Mit `false` müssen Prompts und Tools byte-gleich zum Stand ohne Hormone bleiben. Paket nur als Wheel mit fester Version unter `vendor/`; Skills `voice-hormones-einbau`, `-profil`, `-anweisungen`.
 - Lejla (`lejla_kampagne/`, `lejla_kampagne_livekit.py`) ist eine eigene Kopie von Dinko. Änderungen an der einen Kopie ändern die andere nicht; Dinkos Prompts bleiben byte-gleich (Test in `tests/test_lejla.py`). Prompts von Lejla sind Entscheidung von Denis.
+
+Lejlas eigener Schalter ist `LEJLA_HORMONES`. Fehlt er, verwendet Lejla `DINKO_HORMONES`. Die Runtime im Kampagnenimage verwendet voice-hormones 0.3.1 und das jeweilige bosnische Recruiting-Profil.

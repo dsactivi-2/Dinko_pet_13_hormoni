@@ -33,3 +33,5 @@ Ablauf, Airtable-Felder, Meldung und Deployment: [Kampagne](docs/kampagne.md).
 - [Datenfluss und Integrationsstand](docs/architecture.md)
 - [Projektregeln](AGENTS.md)
 - [GPT-Live-Prompting-Leitfaden](skills/gpt-live-prompting-guide/SKILL.md)
+
+Lejlas eigener Schalter ist `LEJLA_HORMONES`. Fehlt er, verwendet Lejla `DINKO_HORMONES`. Die Runtime im Kampagnenimage verwendet voice-hormones 0.3.1 und das jeweilige bosnische Recruiting-Profil.

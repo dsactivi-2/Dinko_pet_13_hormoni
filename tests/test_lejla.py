@@ -706,3 +706,5 @@ class GetrennterHormonschalter(unittest.TestCase):
         with patch.dict("os.environ", {"DINKO_HORMONES": "false", "LEJLA_HORMONES": "true"}):
             self.assertFalse(dinko.hormone_an())
             self.assertTrue(lejla.hormone_an())
+        with patch.dict("os.environ", {"DINKO_HORMONES": "false", "LEJLA_HORMONES": " "}):
+            self.assertFalse(lejla.hormone_an())

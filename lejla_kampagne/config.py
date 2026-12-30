@@ -30,7 +30,8 @@ HORMONE_PROFIL = Path(__file__).with_name("hormones.toml")
 
 def hormone_an() -> bool:
     """Hormone an, außer DINKO_HORMONES ist „false“ (Groß- und Kleinschreibung egal)."""
-    return os.getenv("LEJLA_HORMONES", os.getenv("DINKO_HORMONES", "true")).strip().lower() != "false"
+    override = os.getenv("LEJLA_HORMONES", "").strip()
+    return (override or os.getenv("DINKO_HORMONES", "true")).strip().lower() != "false"
 
 # --- Airtable: Basis „GIG Casting“, Tabelle „Dinko – Kandidati“ -----------------------------
 BASE_ID = "appz3VFomHaWhuILV"
