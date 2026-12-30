@@ -82,3 +82,15 @@ jobs:
                        responses_options=entry._responses_options({"candidate": {}}))
           print("lejla entry ok:", model, entry._stimme())
           PYTHON
+          python -m py_compile lejla_v2_kampagne_livekit.py
+          python - <<'PYTHON'
+          import lejla_v2_kampagne_livekit as entry
+          from livekit.plugins.openai.realtime import GPTLiveModel
+
+          model = entry._voice_model()
+          assert model == "gpt-live-1.1", model
+          assert entry.AGENT_NAME == "lejla-v2-kampagne", entry.AGENT_NAME
+          GPTLiveModel(model=model, voice=entry._stimme(), delegation="responses",
+                       responses_options=entry._responses_options({"candidate": {}}))
+          print("lejla v2 entry ok:", model, entry._stimme())
+          PYTHON
