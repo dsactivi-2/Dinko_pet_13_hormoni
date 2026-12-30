@@ -10,7 +10,7 @@ import asyncio
 import logging
 from typing import Literal
 
-from livekit.agents import Agent, RunContext, function_tool
+from livekit.agents import Agent, RunContext, function_tool, get_job_context
 
 from . import zeit
 from .airtable import Store
@@ -21,6 +21,8 @@ logger = logging.getLogger("dinko.agent")
 # Sekunden bis zum Auflegen durch den Code, wenn das Modell end_call nicht aufruft.
 PREKID_POSLIJE_ISHODA = 30.0
 PREKID_POSLIJE_GRESKE = 20.0
+# Höchstens so lange auf das Ende der laufenden Rede (Abschied) warten, dann auflegen.
+GOVOR_MAX_S = 10.0
 
 Ishod = Literal[
     "interes_u_toku",
@@ -32,6 +34,30 @@ Ishod = Literal[
     "ne_zovite_vise",
     "nejasno",
 ]
+
+
+async def _sacekaj_govor(session, najvise: float) -> None:
+    """Laufende und dahinter wartende Reden (z. B. den Abschied) ausspielen lassen.
+
+    Wartet, bis keine Rede mehr läuft, insgesamt höchstens ``najvise`` Sekunden.
+    """
+    petlja = asyncio.get_running_loop()
+    kraj = petlja.time() + najvise
+    try:
+        while True:
+            govor = session.current_speech
+            ostatak = kraj - petlja.time()
+            if govor is None or ostatak <= 0:
+                return
+            if govor.done():
+                # nächste Rede in der Warteschlange kann gleich übernehmen
+                await asyncio.sleep(min(0.05, ostatak))
+                if session.current_speech is govor:
+                    return
+                continue
+            await asyncio.wait_for(govor.wait_for_playout(), ostatak)
+    except Exception:
+        logger.info("Rede nicht abgewartet – lege trotzdem auf")
 
 
 class DinkoKampagne(Agent):
@@ -51,8 +77,13 @@ class DinkoKampagne(Agent):
         async def _poklopi() -> None:
             await asyncio.sleep(sekunde)
             logger.info("prekid poziva poslije %.0f s bez end_call", sekunde)
+            # Abschied nicht abschneiden: der Job löscht beim Beenden den Raum.
+            await _sacekaj_govor(context.session, GOVOR_MAX_S)
             try:
-                context.session.shutdown(drain=True)
+                # Job beenden, nicht nur die Session: erst dann laufen die Shutdown-Callbacks
+                # (Abschluss in Airtable, Raum löschen = auflegen). session.shutdown() allein
+                # lässt die Leitung offen (LiveKit-Doku „Job lifecycle“, 17.12.2026).
+                get_job_context().shutdown(reason="no end_call after outcome")
             except Exception:
                 logger.exception("prekid poziva nije uspio")
 
