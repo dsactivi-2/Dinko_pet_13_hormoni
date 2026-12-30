@@ -1,0 +1,31 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "config:recommended"
+  ],
+  "automerge": false,
+  "ignoreUnstable": true,
+  "minimumReleaseAge": "7 days",
+  "minimumReleaseAgeBehaviour": "timestamp-required",
+  "prConcurrentLimit": 3,
+  "packageRules": [
+    {
+      "matchPackageNames": [
+        "livekit-agents",
+        "livekit-plugins-openai",
+        "livekit-plugins-silero"
+      ],
+      "groupName": "LiveKit Agents and plugins"
+    },
+    {
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "dependencyDashboardApproval": true
+    }
+  ],
+  "vulnerabilityAlerts": {
+    "minimumReleaseAge": "0 days",
+    "automerge": false
+  }
+}
